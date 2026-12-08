@@ -620,7 +620,7 @@
       const sb = window.getSupabaseClient();
       const { error } = await sb.rpc("admin_set_student_status", {
         p_student_id: studentId,
-        p_new_status: nextStatus
+        p_status: nextStatus
       });
       if (error) throw error;
       window.showToast(`Student ID marked as ${nextStatus}.`, "success");
@@ -1520,8 +1520,7 @@
     const { error } = await sb.from("support_tickets").update({
       status: document.getElementById("replyTicketStatus").value,
       admin_reply: document.getElementById("replyTicketText").value.trim(),
-      replied_by: state.user.id,
-      replied_at: new Date().toISOString()
+      updated_at: new Date().toISOString()
     }).eq("id", document.getElementById("replyTicketId").value);
     if (error) return window.showToast(error.message, "error");
     document.getElementById("replyTicketModal").classList.remove("open");
