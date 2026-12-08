@@ -53,15 +53,19 @@
       <!-- First-Time Registration Form -->
       <form id="studentRegisterForm" class="hidden">
         <div class="alert alert-info" style="font-size:0.84rem;">
-          <strong>Invitation Required:</strong> Register using the exact email and register number invited by your administrator. Your account stays inactive until administrator approval.
+          <strong>Administrator approval required:</strong> Submit your email, register number and college. Your registration will be sent to the administrator for review.
         </div>
         <div class="form-group">
-          <label class="form-label" for="regEmail">Invited Email Address</label>
-          <input type="email" id="regEmail" class="form-input" placeholder="invited.student@gmail.com" required />
+          <label class="form-label" for="regEmail">Email Address</label>
+          <input type="email" id="regEmail" class="form-input" placeholder="student@example.com" required autocomplete="email" />
         </div>
         <div class="form-group">
           <label class="form-label" for="regNumber">Register Number</label>
           <input type="text" id="regNumber" class="form-input" placeholder="e.g. 24CT0108" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regCollege">College / Institution Name</label>
+          <input type="text" id="regCollege" class="form-input" placeholder="Enter your college name" required />
         </div>
         <div class="form-group">
           <label class="form-label" for="regPassword">Create Password</label>
@@ -77,7 +81,7 @@
             <button type="button" class="password-toggle" data-toggle-pw="regConfirmPassword">Show</button>
           </div>
         </div>
-        <button type="submit" id="btnRegisterSubmit" class="btn btn-primary btn-block btn-lg">Claim Invitation & Register</button>
+        <button type="submit" id="btnRegisterSubmit" class="btn btn-primary btn-block btn-lg">Submit Registration Request</button>
       </form>
 
       <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;font-size:0.84rem;color:var(--text-secondary);">
@@ -106,7 +110,7 @@
         </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;">
-        <a id="btnSendConfirmGmail" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-block">✉️ Send Confirmation Request via Gmail</a>
+        <div id="pendingInfoNote" class="alert alert-info">Your request is waiting for administrator review. You can sign out and log in again after approval.</div>
         <button type="button" id="btnCheckApprovalAgain" class="btn btn-secondary btn-block">↻ Check Activation Status</button>
         <button type="button" id="btnPendingSignOut" class="btn btn-ghost btn-block">Sign Out</button>
       </div>
@@ -156,7 +160,7 @@
           </div>
         </div>
         <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;">
-          <button type="submit" id="btnCompleteProfile" class="btn btn-primary" style="flex:1;">Save & Open Dashboard</button>
+          <button type="submit" id="btnCompleteProfile" class="btn btn-primary" style="flex:1;">Submit Profile for Approval</button>
           <button type="button" id="btnOnboardingSignOut" class="btn btn-ghost">Sign Out</button>
         </div>
       </form>
@@ -618,7 +622,8 @@
         }
       });
 
-      // Invitation-Based First-Time Registration
+      // First-time self-registration. The auth trigger creates the student profile
+      // and a pending registration request in one database transaction.
       document.getElementById("studentRegisterForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         hideAuthMsg();
@@ -628,58 +633,40 @@
         }
         const email = document.getElementById("regEmail").value.trim().toLowerCase();
         const regNo = document.getElementById("regNumber").value.trim().toUpperCase();
+        const collegeName = document.getElementById("regCollege").value.trim();
         const pw = document.getElementById("regPassword").value;
         const cpw = document.getElementById("regConfirmPassword").value;
-
         if (pw !== cpw) {
           showAuthMsg("Passwords do not match.", "danger");
           return;
         }
         const btn = document.getElementById("btnRegisterSubmit");
         btn.disabled = true;
-        btn.textContent = "Verifying Invitation...";
-
+        btn.textContent = "Submitting Request...";
         try {
           const sb = window.getSupabaseClient();
-          // 1. Validate invitation exists
-          const { data: checkData, error: checkErr } = await sb.rpc("check_student_invitation", {
-            p_email: email,
-            p_register_number: regNo
+          const { data, error } = await sb.auth.signUp({
+            email,
+            password: pw,
+            options: { data: { student_id: regNo, college_name: collegeName } }
           });
-          if (checkErr) throw checkErr;
-          if (!checkData || !checkData.valid) {
-            showAuthMsg(checkData?.message || "No valid invitation found for this email and register number.", "danger");
-            return;
+          if (error) throw error;
+
+          // The database auth trigger has already created the pending request.
+          document.getElementById("studentRegisterForm").reset();
+          if (data.session) {
+            currentUser = data.user;
+            window.showToast("Registration successful! Your request has been sent to the administrator.", "success");
+            await evaluateStudentSession();
+          } else {
+            showView("studentAuthView");
+            showAuthMsg("Registration successful! Your request has been sent to the administrator. If email confirmation is enabled, confirm your email first. You can log in after the administrator approves your request.", "success");
           }
-
-          // 2. Create Supabase Auth account (email confirmation disabled in Supabase Auth per manual approval flow)
-          btn.textContent = "Creating Account...";
-          const { data: signUpData, error: signUpErr } = await sb.auth.signUp({ email, password: pw });
-          if (signUpErr) throw signUpErr;
-
-          // Ensure session exists (if email confirmation is disabled, signUp returns session directly)
-          if (!signUpData.session) {
-            const { error: signInErr } = await sb.auth.signInWithPassword({ email, password: pw });
-            if (signInErr) throw signInErr;
-          }
-
-          // 3. Claim invitation & create pending registration request
-          btn.textContent = "Claiming Invitation...";
-          const { error: claimErr } = await sb.rpc("claim_student_invitation", {
-            p_email: email,
-            p_register_number: regNo
-          });
-          if (claimErr) throw claimErr;
-
-          window.showToast("Invitation claimed! Awaiting administrator activation.", "success");
-          const { data: userRes } = await sb.auth.getUser();
-          currentUser = userRes.user;
-          await evaluateStudentSession();
         } catch (err) {
           showAuthMsg(err.message || "Registration failed.", "danger");
         } finally {
           btn.disabled = false;
-          btn.textContent = "Claim Invitation & Register";
+          btn.textContent = "Submit Registration Request";
         }
       });
 
@@ -720,6 +707,23 @@
         }
 
         if (!profile.profile_completed) {
+          const { data: initialRequest, error: requestError } = await sb
+            .from("profile_update_requests")
+            .select("id,status,admin_notes,created_at")
+            .eq("student_id", user.id)
+            .eq("status", "pending")
+            .contains("requested_changes", { "__initial_profile": true })
+            .limit(1)
+            .maybeSingle();
+          if (requestError) {
+            window.showToast(requestError.message, "error");
+            return;
+          }
+          if (initialRequest) {
+            renderProfilePendingGate(profile, initialRequest);
+            showView("studentPendingView");
+            return;
+          }
           showView("studentOnboardingView");
           return;
         }
@@ -744,18 +748,26 @@
           ? "Registration Request Was Rejected"
           : "Account Awaiting Administrator Approval";
         document.getElementById("pendingMessage").textContent = isRejected
-          ? "Your registration request was rejected by an administrator. Contact your administrator if you believe this is an error."
-          : "Your account is currently inactive until an administrator verifies your email and approves your registration. Send a confirmation request below.";
+          ? "Your registration request was rejected. Please contact your administrator for assistance."
+          : "Your registration request has been received and is waiting for administrator approval. You can sign in again after approval.";
         document.getElementById("pendingEmailText").textContent = profile.email;
-        document.getElementById("pendingRegText").textContent = profile.register_number;
+        document.getElementById("pendingRegText").textContent = profile.register_number || "—";
         document.getElementById("pendingCollegeText").textContent = profile.college_name || "—";
+        document.getElementById("pendingInfoNote").textContent = isRejected
+          ? "Your request was not approved. Contact your administrator before registering again."
+          : "No further action is needed right now. Your administrator will review the request in the Admin Portal.";
+      }
 
-        const body = `Hello StudentID Administrator,\n\nI have completed First-time Registration on StudentID and request account activation.\n\nEmail: ${profile.email}\nRegister Number: ${profile.register_number}\nCollege: ${profile.college_name || ""}\n\nPlease verify my details and activate my student account.\n\nThank you.`;
-        document.getElementById("btnSendConfirmGmail").href = window.buildGmailComposeUrl(
-          window.STUDENTID_CONFIG.ADMIN_NOTIFICATION_EMAIL,
-          `StudentID Account Activation Request — ${profile.register_number}`,
-          body
-        );
+      function renderProfilePendingGate(profile, request) {
+        const badge = document.getElementById("pendingStatusBadge");
+        badge.className = "badge badge-warning";
+        badge.textContent = "Profile Awaiting Approval";
+        document.getElementById("pendingTitle").textContent = "Your Profile Is Under Review";
+        document.getElementById("pendingMessage").textContent = "Your first-time profile details and photograph have been submitted. The administrator must approve them before your dashboard and digital ID become available.";
+        document.getElementById("pendingEmailText").textContent = profile.email;
+        document.getElementById("pendingRegText").textContent = profile.register_number || "—";
+        document.getElementById("pendingCollegeText").textContent = profile.college_name || "—";
+        document.getElementById("pendingInfoNote").textContent = "Please sign out. After the administrator approves your profile, log in again to access StudentID.";
       }
 
       document.getElementById("btnCheckApprovalAgain").addEventListener("click", async () => {
@@ -801,13 +813,13 @@
         e.preventDefault();
         const btn = document.getElementById("btnCompleteProfile");
         btn.disabled = true;
-        btn.textContent = "Uploading & Saving...";
+        btn.textContent = "Submitting for Approval...";
         try {
           const photoFile = document.getElementById("obPhotoFile").files?.[0];
           if (!photoFile) throw new Error("Please select a student photograph.");
           const { publicUrl, storagePath } = await uploadStudentPhoto(photoFile);
           const sb = window.getSupabaseClient();
-          const { error } = await sb.from("student_profiles").update({
+          const requestedChanges = {
             full_name: document.getElementById("obFullName").value.trim(),
             course: document.getElementById("obCourse").value.trim(),
             department: document.getElementById("obDepartment").value.trim(),
@@ -816,16 +828,24 @@
             contact_number: document.getElementById("obPhone").value.trim(),
             photo_url: publicUrl,
             photo_path: storagePath,
-            profile_completed: true
-          }).eq("id", currentUser.id);
+            __initial_profile: true
+          };
+          const { error } = await sb.from("update_requests").insert({
+            student_id: currentUser.id,
+            requested_changes: requestedChanges,
+            reason: "Initial profile submission — awaiting administrator approval"
+          });
           if (error) throw error;
-          window.showToast("Profile completed! Welcome to StudentID.", "success");
-          await evaluateStudentSession();
+          await sb.auth.signOut();
+          currentUser = null;
+          currentProfile = null;
+          showView("studentAuthView");
+          showAuthMsg("Your profile details were submitted successfully and sent to the administrator for approval. Please log in again after approval.", "success");
         } catch (err) {
-          window.showToast(err.message || "Could not complete profile.", "error");
+          window.showToast(err.message || "Could not submit profile for approval.", "error");
         } finally {
           btn.disabled = false;
-          btn.textContent = "Save & Open Dashboard";
+          btn.textContent = "Submit Profile for Approval";
         }
       });
 
