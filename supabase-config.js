@@ -142,7 +142,7 @@ window.STUDENTID_CONFIG = {
     banner.id = "sid-config-banner";
     banner.className = "config-warning-banner";
     banner.innerHTML = `
-      <span><strong>Supabase Setup Required:</strong> Open <code>supabase-config.js</code> and replace <code>YOUR_SUPABASE_ANON_KEY</code> with your Supabase Project Publishable/Anon Key, then run <code>supabase/migrations/001_studentid_schema.sql</code>.</span>
+      <span><strong>Supabase Setup Required:</strong> Open <code>supabase-config.js</code> and replace <code>YOUR_SUPABASE_ANON_KEY</code> with your Supabase Project Publishable/Anon Key, Your Supabase connection is configured; database migrations are managed separately.</span>
     `;
     document.body.prepend(banner);
   };
