@@ -4,7 +4,7 @@ Complete QR-Based Digital Student Identity & Campus Management System built with
 
 ## 1. Files Included
 - `index.html` — Public landing page
-- `student.html` — Student Portal (login, invite-based registration, digital ID + PDF download, announcements, attendance, private documents, profile update requests, support tickets, password/photo)
+- `student.html` — Student Portal (login, self-registration with administrator approval, digital ID + PDF download, announcements, attendance, private documents, profile update requests, support tickets, password/photo)
 - `admin.html` & `admin-inline.js` — Admin Portal (metrics, charts, student CRUD, invitations, bulk registration review, profile request approvals, ID status controls, college directory, bulk attendance, documents/certificates, announcements, support tickets, CSV exports, timeline, admin settings)
 - `verify.html` — Public QR Verification Centre (camera scanner with torch & fullscreen, QR image upload, manual token entry, URL token auto-verify, current-tab history)
 - `credits.html` — Credits & architecture information
@@ -12,7 +12,6 @@ Complete QR-Based Digital Student Identity & Campus Management System built with
 - `supabase-config.js` — Centralized Supabase URL, publishable/anon key, and shared helpers
 - `studentid-logo.png`, `studentid-logo-dark.webp`, `studentid-logo-light.webp`, `studentid-favicon.png` — Brand assets
 - `supabase/migrations/001_studentid_schema.sql` — Full PostgreSQL schema, RLS policies, storage buckets, triggers, and protected RPCs
-- `supabase/functions/studentid-email/index.ts` — Optional Resend transactional email Edge Function
 
 ## 2. Supabase Configuration Steps
 1. Open your Supabase Dashboard for project **`StudentID-System`** (`https://gpbueqbyqpubrcfuaaoi.supabase.co`).
@@ -34,11 +33,12 @@ Complete QR-Based Digital Student Identity & Campus Management System built with
 5. **Connect Frontend Publishable/Anon Key:**
    - Go to **Project Settings → API** and copy your **anon / publishable** key (NEVER use `service_role`).
    - Open `supabase-config.js` and replace `"YOUR_SUPABASE_ANON_KEY"` with your publishable/anon key.
-6. **Optional — Deploy Email Edge Function (`studentid-email`):**
-   - Set Edge Function secrets via Supabase Dashboard or CLI:
-     - `RESEND_API_KEY`
-     - `RESEND_FROM_EMAIL` (from a domain verified in Resend)
-   - Deploy `supabase/functions/studentid-email/index.ts`.
+6. **Registration and approval workflow:**
+   - Students self-register with email, register number, college, and password.
+   - A database trigger creates the student profile and a pending registration request automatically.
+   - Administrators approve or reject the request in the Admin Portal.
+   - After approval, the student logs in and submits their initial profile and photograph for a second administrator approval.
+   - All later profile corrections also require administrator approval.
 
 ## 3. Deploy to GitHub & Cloudflare Pages
 1. Commit all root files (`index.html`, `student.html`, `admin.html`, `verify.html`, `credits.html`, `brand.css`, `supabase-config.js`, `admin-inline.js`, logo/favicon assets, and `supabase/`) to `asubisidharth-coder/StudentID`.
@@ -49,8 +49,8 @@ Complete QR-Based Digital Student Identity & Campus Management System built with
 
 ## 4. Recommended Live Verification Checklist
 - [ ] Admin login succeeds on `admin.html`; student account login on `admin.html` is rejected and signed out.
-- [ ] Admin issues an invitation → student claims invitation on `student.html` → pending approval gate + Gmail compose link appear.
-- [ ] Admin approves registration → student signs in, completes profile + photo upload, downloads ID PDF.
+- [ ] Admin issues an invitation → student submits registration request on `student.html` → pending approval gate + Gmail compose link appear.
+- [ ] Admin approves registration → student logs in and submits first profile + photo for approval → admin approves profile → student logs in to access dashboard.
 - [ ] Scan student QR on `verify.html` (active vs deactivated status; confirm DOB/phone/email are NOT exposed).
 - [ ] Upload a private PDF document as admin → verify student downloads via short-lived signed URL.
 - [ ] Test attendance individual + bulk upsert, announcements, profile correction request, support tickets, CSV exports, and permanent deletion on a dummy student account.
