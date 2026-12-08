@@ -11,13 +11,13 @@ Complete QR-Based Digital Student Identity & Campus Management System built with
 - `brand.css` — Shared colourful dark theme (responsive for desktop, tablet, Android, iPhone)
 - `supabase-config.js` — Centralized Supabase URL, publishable/anon key, and shared helpers
 - `studentid-logo.png`, `studentid-logo-dark.webp`, `studentid-logo-light.webp`, `studentid-favicon.png` — Brand assets
-- `supabase/migrations/001_studentid_schema.sql` — Full PostgreSQL schema, RLS policies, storage buckets, triggers, and protected RPCs
+- `supabase/migrations/003_student_self_registration_and_profile_approval.sql` — Self-registration trigger and two-stage profile approval workflow
 
 ## 2. Supabase Configuration Steps
 1. Open your Supabase Dashboard for project **`StudentID-System`** (`https://gpbueqbyqpubrcfuaaoi.supabase.co`).
 2. **Run the Database Migration:**
    - Go to **SQL Editor → New Query**.
-   - Paste the entire contents of `supabase/migrations/001_studentid_schema.sql` and click **Run**.
+   - Paste the entire contents of `supabase/migrations/003_student_self_registration_and_profile_approval.sql` and click **Run**.
    - Verify tables, RLS policies, RPC functions, and storage buckets (`student-photos` public-read 5 MB, `student-documents` private 10 MB PDF-only) were created.
 3. **Auth Email Confirmation Setting (Manual Approval Flow):**
    - Go to **Authentication → Providers → Email**.
@@ -49,7 +49,7 @@ Complete QR-Based Digital Student Identity & Campus Management System built with
 
 ## 4. Recommended Live Verification Checklist
 - [ ] Admin login succeeds on `admin.html`; student account login on `admin.html` is rejected and signed out.
-- [ ] Admin issues an invitation → student submits registration request on `student.html` → pending approval gate + Gmail compose link appear.
+- [ ] Student submits registration request on `student.html` → pending approval gate appears.
 - [ ] Admin approves registration → student logs in and submits first profile + photo for approval → admin approves profile → student logs in to access dashboard.
 - [ ] Scan student QR on `verify.html` (active vs deactivated status; confirm DOB/phone/email are NOT exposed).
 - [ ] Upload a private PDF document as admin → verify student downloads via short-lived signed URL.
