@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Credits & Project Info — StudentID</title>
+  <link rel="icon" type="image/png" href="studentid-favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="brand.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container site-nav">
+      <a class="brand-link" href="index.html">
+        <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" class="brand-logo" />
+      </a>
+      <nav class="nav-links" id="creditsNavLinks">
+        <a href="index.html">Home</a>
+        <a href="verify.html">Verify ID</a>
+        <a href="student.html">Student Portal</a>
+        <a href="admin.html">Admin Portal</a>
+        <a href="credits.html" class="active">Credits</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="student.html" class="btn btn-primary btn-sm">Launch Portal</a>
+        <button class="mobile-menu-btn" id="mobileNavBtn" aria-label="Toggle Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding:48px 20px;">
+    <div class="section-head" style="text-align:left;margin:0 0 32px;max-width:none;">
+      <span class="badge badge-indigo" style="margin-bottom:10px;">About StudentID</span>
+      <h1>Project Credits & Technical Architecture</h1>
+      <p style="margin-top:8px;">QR-Based Digital Student Identity & Campus Management System deployed for educational institutions at smartyugamacademy.com.</p>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:24px;">
+      <div class="card">
+        <h3 style="margin-bottom:12px;">Developer & Ownership</h3>
+        <p class="card-subtitle" style="margin-bottom:14px;">Designed, architected, and maintained as a full-stack digital campus identity solution.</p>
+        <div style="display:grid;gap:10px;font-size:0.92rem;">
+          <div><strong>Project Name:</strong> StudentID</div>
+          <div><strong>Platform Website:</strong> <a href="https://smartyugamacademy.com" target="_blank" rel="noopener">smartyugamacademy.com</a></div>
+          <div><strong>Developer Contact:</strong> <a href="mailto:asubisidharth@gmail.com">asubisidharth@gmail.com</a></div>
+          <div><strong>Password Support Contact:</strong> <a href="mailto:siddu06061@gmail.com">siddu06061@gmail.com</a></div>
+          <div><strong>Repository:</strong> <code>asubisidharth-coder/StudentID</code></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:12px;">Core Technology Stack</h3>
+        <div style="display:grid;gap:10px;font-size:0.92rem;color:var(--text-secondary);">
+          <div><strong style="color:var(--text-primary);">Frontend:</strong> Semantic HTML5, Brand CSS3 Design System, Vanilla ES6+ JavaScript</div>
+          <div><strong style="color:var(--text-primary);">Backend & Database:</strong> Supabase PostgreSQL with Row Level Security (RLS) & Protected RPCs</div>
+          <div><strong style="color:var(--text-primary);">Authentication & Storage:</strong> Supabase Auth + Protected Storage Buckets (<code>student-photos</code>, private <code>student-documents</code>)</div>
+          <div><strong style="color:var(--text-primary);">Edge Functions:</strong> Supabase Deno Edge Function (<code>studentid-email</code> via Resend)</div>
+          <div><strong style="color:var(--text-primary);">Hosting:</strong> Cloudflare Pages</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:12px;">Open-Source Libraries Used</h3>
+      <div class="grid-3">
+        <div>
+          <strong>@supabase/supabase-js</strong>
+          <p class="card-subtitle">Official JavaScript client for Supabase Auth, PostgreSQL, Storage, and Edge Functions.</p>
+        </div>
+        <div>
+          <strong>html5-qrcode & QRCode.js</strong>
+          <p class="card-subtitle">Cross-browser camera QR scanning, QR image file decoding, and crisp verification QR generation.</p>
+        </div>
+        <div>
+          <strong>jsPDF, html2canvas & Chart.js</strong>
+          <p class="card-subtitle">Client-side digital student ID PDF downloads, auto-generated certificates, and admin dashboard analytics.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <span><strong>StudentID</strong> • QR-Based Digital Student Identity System</span>
+      <div style="display:flex;gap:16px;">
+        <a href="index.html">Home</a>
+        <a href="verify.html">Verify QR</a>
+        <a href="student.html">Student</a>
+        <a href="admin.html">Admin</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById("mobileNavBtn").addEventListener("click", () => {
+      document.getElementById("creditsNavLinks").classList.toggle("open");
+    });
+  </script>
+</body>
+</html>

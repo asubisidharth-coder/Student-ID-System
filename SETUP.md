@@ -1,0 +1,56 @@
+# StudentID — Deployment & Supabase Setup Guide
+
+Complete QR-Based Digital Student Identity & Campus Management System built with HTML, CSS, Vanilla JavaScript, Supabase (PostgreSQL, Auth, Storage, Edge Functions), and Cloudflare Pages.
+
+## 1. Files Included
+- `index.html` — Public landing page
+- `student.html` — Student Portal (login, invite-based registration, digital ID + PDF download, announcements, attendance, private documents, profile update requests, support tickets, password/photo)
+- `admin.html` & `admin-inline.js` — Admin Portal (metrics, charts, student CRUD, invitations, bulk registration review, profile request approvals, ID status controls, college directory, bulk attendance, documents/certificates, announcements, support tickets, CSV exports, timeline, admin settings)
+- `verify.html` — Public QR Verification Centre (camera scanner with torch & fullscreen, QR image upload, manual token entry, URL token auto-verify, current-tab history)
+- `credits.html` — Credits & architecture information
+- `brand.css` — Shared colourful dark theme (responsive for desktop, tablet, Android, iPhone)
+- `supabase-config.js` — Centralized Supabase URL, publishable/anon key, and shared helpers
+- `studentid-logo.png`, `studentid-logo-dark.webp`, `studentid-logo-light.webp`, `studentid-favicon.png` — Brand assets
+- `supabase/migrations/001_studentid_schema.sql` — Full PostgreSQL schema, RLS policies, storage buckets, triggers, and protected RPCs
+- `supabase/functions/studentid-email/index.ts` — Optional Resend transactional email Edge Function
+
+## 2. Supabase Configuration Steps
+1. Open your Supabase Dashboard for project **`StudentID-System`** (`https://gpbueqbyqpubrcfuaaoi.supabase.co`).
+2. **Run the Database Migration:**
+   - Go to **SQL Editor → New Query**.
+   - Paste the entire contents of `supabase/migrations/001_studentid_schema.sql` and click **Run**.
+   - Verify tables, RLS policies, RPC functions, and storage buckets (`student-photos` public-read 5 MB, `student-documents` private 10 MB PDF-only) were created.
+3. **Auth Email Confirmation Setting (Manual Approval Flow):**
+   - Go to **Authentication → Providers → Email**.
+   - Keep **Confirm email** disabled so invited students can immediately claim invitations while remaining `pending` until administrator approval.
+4. **Create Your First Administrator Account:**
+   - Go to **Authentication → Users → Add User** and create your admin login (e.g., `asubisidharth@gmail.com`). Copy the generated User UUID.
+   - Run this SQL in **SQL Editor**:
+     ```sql
+     INSERT INTO public.admin_users (user_id, email, full_name, role)
+     VALUES ('PASTE-YOUR-ADMIN-UUID-HERE', 'asubisidharth@gmail.com', 'Subisidharth Arumugam', 'super_admin')
+     ON CONFLICT (user_id) DO NOTHING;
+     ```
+5. **Connect Frontend Publishable/Anon Key:**
+   - Go to **Project Settings → API** and copy your **anon / publishable** key (NEVER use `service_role`).
+   - Open `supabase-config.js` and replace `"YOUR_SUPABASE_ANON_KEY"` with your publishable/anon key.
+6. **Optional — Deploy Email Edge Function (`studentid-email`):**
+   - Set Edge Function secrets via Supabase Dashboard or CLI:
+     - `RESEND_API_KEY`
+     - `RESEND_FROM_EMAIL` (from a domain verified in Resend)
+   - Deploy `supabase/functions/studentid-email/index.ts`.
+
+## 3. Deploy to GitHub & Cloudflare Pages
+1. Commit all root files (`index.html`, `student.html`, `admin.html`, `verify.html`, `credits.html`, `brand.css`, `supabase-config.js`, `admin-inline.js`, logo/favicon assets, and `supabase/`) to `asubisidharth-coder/StudentID`.
+2. Connect the repository in **Cloudflare Pages** with:
+   - **Build command:** *(none / empty)*
+   - **Build output directory:** `/`
+3. Attach custom domain `smartyugamacademy.com` and verify HTTPS is active (required for mobile camera QR scanning on `verify.html`).
+
+## 4. Recommended Live Verification Checklist
+- [ ] Admin login succeeds on `admin.html`; student account login on `admin.html` is rejected and signed out.
+- [ ] Admin issues an invitation → student claims invitation on `student.html` → pending approval gate + Gmail compose link appear.
+- [ ] Admin approves registration → student signs in, completes profile + photo upload, downloads ID PDF.
+- [ ] Scan student QR on `verify.html` (active vs deactivated status; confirm DOB/phone/email are NOT exposed).
+- [ ] Upload a private PDF document as admin → verify student downloads via short-lived signed URL.
+- [ ] Test attendance individual + bulk upsert, announcements, profile correction request, support tickets, CSV exports, and permanent deletion on a dummy student account.

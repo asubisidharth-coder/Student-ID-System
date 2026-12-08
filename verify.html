@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Verification Centre — StudentID</title>
+  <link rel="icon" type="image/png" href="studentid-favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="brand.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container site-nav">
+      <a class="brand-link" href="index.html">
+        <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" class="brand-logo" />
+      </a>
+      <nav class="nav-links" id="verifyNavLinks">
+        <a href="index.html">Home</a>
+        <a href="verify.html" class="active">Verify ID</a>
+        <a href="student.html">Student Portal</a>
+        <a href="admin.html">Admin Portal</a>
+        <a href="credits.html">Credits</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="student.html" class="btn btn-secondary btn-sm">Student Login</a>
+        <button class="mobile-menu-btn" id="mobileNavBtn" aria-label="Toggle Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding:36px 20px;">
+    <div style="margin-bottom:26px;">
+      <span class="badge badge-info" style="margin-bottom:8px;">Public QR Verification Centre</span>
+      <h1>Verify Digital Student Identity</h1>
+      <p class="card-subtitle" style="font-size:0.96rem;">Scan a student QR code with your camera, upload a QR image, or enter a verification token manually.</p>
+    </div>
+
+    <div class="grid-2" style="align-items:start;">
+      <!-- Left: Scanner & Input Controls -->
+      <div class="card" id="scannerCard">
+        <div class="pill-tabs" role="tablist">
+          <button class="pill-tab active" data-mode="camera" type="button">📷 Camera Scan</button>
+          <button class="pill-tab" data-mode="upload" type="button">🖼️ Upload QR Image</button>
+          <button class="pill-tab" data-mode="manual" type="button">⌨️ Manual Token</button>
+        </div>
+
+        <!-- Mode 1: Camera -->
+        <div id="mode-camera">
+          <div class="toolbar" style="margin-bottom:12px;">
+            <select id="cameraSelect" class="form-select" aria-label="Select Camera">
+              <option value="">Detecting cameras...</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-sm" id="btnStartCamera">Start Scanner</button>
+            <button type="button" class="btn btn-danger btn-sm hidden" id="btnStopCamera">Stop</button>
+          </div>
+          <div id="qr-reader"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+            <button type="button" class="btn btn-ghost btn-sm hidden" id="btnToggleTorch">🔦 Toggle Torch</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnFullscreen">⛶ Fullscreen</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshCameras">↻ Refresh Cameras</button>
+          </div>
+          <div id="cameraErrorBox" class="alert alert-danger hidden" style="margin-top:12px;"></div>
+        </div>
+
+        <!-- Mode 2: Upload Image -->
+        <div id="mode-upload" class="hidden">
+          <div class="form-group">
+            <label class="form-label" for="qrFileInput">Upload QR Code Image (PNG, JPG, WebP)</label>
+            <input type="file" id="qrFileInput" accept="image/png,image/jpeg,image/webp" class="form-input" />
+            <span class="form-hint">Upload a screenshot or photo of a StudentID card QR code to verify immediately.</span>
+          </div>
+          <div id="qr-file-temp" class="hidden"></div>
+          <div id="uploadStatus" class="alert alert-info hidden"></div>
+        </div>
+
+        <!-- Mode 3: Manual Token -->
+        <div id="mode-manual" class="hidden">
+          <form id="manualVerifyForm">
+            <div class="form-group">
+              <label class="form-label" for="manualTokenInput">Verification Token or Full Verification URL</label>
+              <input type="text" id="manualTokenInput" class="form-input" placeholder="e.g. SID-A9F4C28E10B2 or https://.../verify.html?token=..." required />
+              <span class="form-hint">Paste the unique token printed on the digital student ID card.</span>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Verify Student ID</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Right: Verification Result -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Verification Result</h2>
+            <div class="card-subtitle">Live lookup from <code>public_student_cards</code></div>
+          </div>
+          <span id="resultStateBadge" class="badge badge-neutral">Awaiting Scan</span>
+        </div>
+
+        <div id="verifyResultContainer">
+          <div class="empty-state">
+            <div class="empty-state-icon">🛡️</div>
+            <p>Scan a StudentID QR code or enter a verification token to confirm identity and active status.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Current-Tab Scan History -->
+    <div class="card" style="margin-top:24px;">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Current-Tab Scan History</h2>
+          <div class="card-subtitle">Stored temporarily in this browser tab only (cleared when tab closes).</div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnClearHistory">Clear History</button>
+      </div>
+      <div id="historyContainer"></div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="supabase-config.js"></script>
+  <script>
+    (function () {
+      window.renderConfigWarningIfNeeded();
+
+      document.getElementById("mobileNavBtn").addEventListener("click", () => {
+        document.getElementById("verifyNavLinks").classList.toggle("open");
+      });
+
+      const HISTORY_KEY = "studentid_verify_tab_history";
+      let html5QrCode = null;
+      let isScanning = false;
+      let torchOn = false;
+      let lastScannedToken = "";
+      let lastScannedAt = 0;
+
+      // Mode Tabs
+      document.querySelectorAll(".pill-tab[data-mode]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const mode = btn.dataset.mode;
+          document.querySelectorAll(".pill-tab[data-mode]").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          ["camera", "upload", "manual"].forEach(m => {
+            document.getElementById("mode-" + m).classList.toggle("hidden", m !== mode);
+          });
+          if (mode !== "camera" && isScanning) {
+            await stopCamera();
+          }
+        });
+      });
+
+      function extractToken(raw) {
+        if (!raw) return "";
+        const text = String(raw).trim();
+        try {
+          if (text.startsWith("http://") || text.startsWith("https://")) {
+            const u = new URL(text);
+            const t = u.searchParams.get("token") || u.searchParams.get("id");
+            if (t) return t.trim();
+          }
+        } catch (_) {}
+        const match = text.match(/token=([A-Za-z0-9_-]+)/i);
+        if (match) return match[1].trim();
+        return text;
+      }
+
+      function getHistory() {
+        try {
+          return JSON.parse(sessionStorage.getItem(HISTORY_KEY) || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function saveHistoryItem(item) {
+        const list = getHistory().filter(x => x.token !== item.token);
+        list.unshift(item);
+        sessionStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 20)));
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const list = getHistory();
+        const container = document.getElementById("historyContainer");
+        if (!list.length) {
+          container.innerHTML = `<div class="empty-state" style="padding:20px;"><p>No scans recorded in this tab yet.</p></div>`;
+          return;
+        }
+        container.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Token</th>
+                  <th>Student</th>
+                  <th>Outcome</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map(h => `
+                  <tr>
+                    <td>${window.escapeHtml(window.formatDateTime(h.time))}</td>
+                    <td><code>${window.escapeHtml(h.token)}</code></td>
+                    <td>${window.escapeHtml(h.name || "—")}</td>
+                    <td><span class="badge ${h.outcome === "active" ? "badge-success" : h.outcome === "deactivated" ? "badge-warning" : "badge-danger"}">${window.escapeHtml(h.label)}</span></td>
+                    <td><button type="button" class="btn btn-ghost btn-sm" data-reverify="${window.escapeHtml(h.token)}">Inspect</button></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        container.querySelectorAll("[data-reverify]").forEach(btn => {
+          btn.addEventListener("click", () => verifyToken(btn.dataset.reverify));
+        });
+      }
+
+      document.getElementById("btnClearHistory").addEventListener("click", () => {
+        sessionStorage.removeItem(HISTORY_KEY);
+        renderHistory();
+        window.showToast("Scan history cleared.", "info");
+      });
+
+      async function verifyToken(rawInput) {
+        const token = extractToken(rawInput);
+        const badge = document.getElementById("resultStateBadge");
+        const box = document.getElementById("verifyResultContainer");
+
+        if (!token || token.length < 4 || !/^[A-Za-z0-9_-]{4,80}$/.test(token)) {
+          badge.className = "badge badge-danger";
+          badge.textContent = "Invalid QR / Token";
+          box.innerHTML = `
+            <div class="alert alert-danger">
+              <strong>Invalid QR Code or Token Format.</strong><br/>
+              The scanned value does not contain a recognized StudentID verification token.
+            </div>
+          `;
+          saveHistoryItem({ time: new Date().toISOString(), token: rawInput ? String(rawInput).slice(0, 32) : "Invalid", name: "—", outcome: "invalid", label: "Invalid QR" });
+          return;
+        }
+
+        badge.className = "badge badge-info";
+        badge.textContent = "Verifying...";
+        box.innerHTML = `<div class="empty-state"><div class="spinner"></div><p style="margin-top:12px;">Checking StudentID registry...</p></div>`;
+
+        if (!window.isSupabaseConfigured()) {
+          badge.className = "badge badge-warning";
+          badge.textContent = "Not Configured";
+          box.innerHTML = `<div class="alert alert-warning">Supabase publishable/anon key is not configured yet in <code>supabase-config.js</code>.</div>`;
+          return;
+        }
+
+        try {
+          const sb = window.getSupabaseClient();
+          const { data, error } = await sb
+            .from("public_student_cards")
+            .select("verification_token, full_name, register_number, college_name, course, department, academic_year, id_status, photo_url, updated_at")
+            .eq("verification_token", token)
+            .maybeSingle();
+
+          if (error) throw error;
+
+          if (!data) {
+            badge.className = "badge badge-danger";
+            badge.textContent = "Unknown Token";
+            box.innerHTML = `
+              <div class="alert alert-danger">
+                <strong>No Matching Student ID Found</strong><br/>
+                Token <code>${window.escapeHtml(token)}</code> does not match any approved StudentID card. The card may be fake, revoked, or pending administrator approval.
+              </div>
+            `;
+            saveHistoryItem({ time: new Date().toISOString(), token, name: "Unknown", outcome: "unknown", label: "Unknown Token" });
+            return;
+          }
+
+          const isActive = data.id_status === "active";
+          badge.className = isActive ? "badge badge-success" : "badge badge-warning";
+          badge.textContent = isActive ? "Valid & Active ID" : "Deactivated ID";
+
+          const photoSrc = data.photo_url || window.avatarFallback(data.full_name);
+
+          box.innerHTML = `
+            <div class="alert ${isActive ? "alert-success" : "alert-warning"}">
+              ${isActive
+                ? "<strong>✓ Verified Active Digital Student ID</strong> — This identity card is authentic and currently active."
+                : "<strong>⚠ Deactivated Student ID</strong> — This record exists, but the student's digital ID is currently deactivated by the institution."
+              }
+            </div>
+            <div class="id-card-shell" style="max-width:100%;">
+              <div class="id-card-inner">
+                <div class="id-card-top">
+                  <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" style="height:26px;" />
+                  <span class="badge ${isActive ? "badge-success" : "badge-danger"}">${isActive ? "Active" : "Deactivated"}</span>
+                </div>
+                <div class="id-card-body">
+                  <img src="${window.escapeHtml(photoSrc)}" onerror="this.src=window.avatarFallback('${window.escapeHtml(data.full_name)}')" alt="Student Photo" class="id-photo" />
+                  <div>
+                    <div style="font-size:1.15rem;font-weight:800;">${window.escapeHtml(data.full_name || "Unnamed Student")}</div>
+                    <div style="font-family:'JetBrains Mono',monospace;font-size:0.86rem;color:var(--cyan);margin-top:3px;">REG: ${window.escapeHtml(data.register_number)}</div>
+                    <div style="font-size:0.85rem;color:var(--text-secondary);margin-top:4px;">${window.escapeHtml(data.college_name)}</div>
+                  </div>
+                </div>
+                <div class="id-meta-grid">
+                  <div class="id-field"><label>Course</label><span>${window.escapeHtml(data.course || "—")}</span></div>
+                  <div class="id-field"><label>Department</label><span>${window.escapeHtml(data.department || "—")}</span></div>
+                  <div class="id-field"><label>Academic Year</label><span>${window.escapeHtml(data.academic_year || "—")}</span></div>
+                  <div class="id-field"><label>Verification Token</label><span style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;">${window.escapeHtml(data.verification_token)}</span></div>
+                </div>
+              </div>
+            </div>
+            <p class="form-hint" style="margin-top:12px;">For student privacy, date of birth, phone number, email, attendance, and documents are hidden on public verification.</p>
+          `;
+
+          saveHistoryItem({
+            time: new Date().toISOString(),
+            token: data.verification_token,
+            name: data.full_name || data.register_number,
+            outcome: isActive ? "active" : "deactivated",
+            label: isActive ? "Valid Active" : "Deactivated"
+          });
+        } catch (err) {
+          badge.className = "badge badge-danger";
+          badge.textContent = "Verification Failed";
+          box.innerHTML = `
+            <div class="alert alert-danger">
+              <strong>Verification Failure</strong><br/>
+              ${window.escapeHtml(err.message || "Could not connect to verification service.")}
+            </div>
+          `;
+        }
+      }
+
+      // Camera Handling
+      async function loadCameras() {
+        const select = document.getElementById("cameraSelect");
+        const errBox = document.getElementById("cameraErrorBox");
+        errBox.classList.add("hidden");
+        try {
+          const devices = await Html5Qrcode.getCameras();
+          if (!devices || !devices.length) {
+            select.innerHTML = `<option value="">No camera detected</option>`;
+            return;
+          }
+          select.innerHTML = devices.map((d, idx) =>
+            `<option value="${window.escapeHtml(d.id)}">${window.escapeHtml(d.label || "Camera " + (idx + 1))}</option>`
+          ).join("");
+          // Prefer rear/back camera on mobile
+          const backCam = devices.find(d => /back|rear|environment/i.test(d.label || ""));
+          if (backCam) select.value = backCam.id;
+        } catch (err) {
+          select.innerHTML = `<option value="">Camera permission needed</option>`;
+          errBox.textContent = "Camera access was not granted or is unavailable on this browser. Allow camera permission or use Upload QR Image / Manual Token.";
+          errBox.classList.remove("hidden");
+        }
+      }
+
+      async function startCamera() {
+        const errBox = document.getElementById("cameraErrorBox");
+        errBox.classList.add("hidden");
+        if (!window.Html5Qrcode) {
+          errBox.textContent = "QR scanner library failed to load.";
+          errBox.classList.remove("hidden");
+          return;
+        }
+        try {
+          if (!html5QrCode) {
+            html5QrCode = new Html5Qrcode("qr-reader");
+          }
+          if (isScanning) await stopCamera();
+
+          const selectedId = document.getElementById("cameraSelect").value;
+          const cameraConfig = selectedId ? selectedId : { facingMode: "environment" };
+
+          await html5QrCode.start(
+            cameraConfig,
+            { fps: 10, qrbox: { width: 220, height: 220 }, aspectRatio: 1.0 },
+            (decodedText) => {
+              const now = Date.now();
+              if (decodedText === lastScannedToken && now - lastScannedAt < 3000) return;
+              lastScannedToken = decodedText;
+              lastScannedAt = now;
+              window.showToast("QR code detected!", "success");
+              verifyToken(decodedText);
+            },
+            () => {}
+          );
+          isScanning = true;
+          document.getElementById("btnStartCamera").classList.add("hidden");
+          document.getElementById("btnStopCamera").classList.remove("hidden");
+
+          // Detect torch capability safely
+          try {
+            const caps = html5QrCode.getRunningTrackCameraCapabilities();
+            if (caps && caps.torchFeature && caps.torchFeature().isSupported()) {
+              document.getElementById("btnToggleTorch").classList.remove("hidden");
+            }
+          } catch (_) {}
+        } catch (err) {
+          errBox.textContent = "Unable to start camera scanner: " + (err.message || err) + ". Ensure HTTPS and camera permissions are enabled.";
+          errBox.classList.remove("hidden");
+        }
+      }
+
+      async function stopCamera() {
+        if (html5QrCode && isScanning) {
+          try { await html5QrCode.stop(); } catch (_) {}
+        }
+        isScanning = false;
+        torchOn = false;
+        document.getElementById("btnStartCamera").classList.remove("hidden");
+        document.getElementById("btnStopCamera").classList.add("hidden");
+        document.getElementById("btnToggleTorch").classList.add("hidden");
+      }
+
+      document.getElementById("btnStartCamera").addEventListener("click", startCamera);
+      document.getElementById("btnStopCamera").addEventListener("click", stopCamera);
+      document.getElementById("btnRefreshCameras").addEventListener("click", loadCameras);
+      document.getElementById("cameraSelect").addEventListener("change", () => {
+        if (isScanning) startCamera();
+      });
+
+      document.getElementById("btnToggleTorch").addEventListener("click", async () => {
+        if (!html5QrCode || !isScanning) return;
+        try {
+          const caps = html5QrCode.getRunningTrackCameraCapabilities();
+          torchOn = !torchOn;
+          await caps.torchFeature().apply(torchOn);
+          window.showToast(torchOn ? "Torch turned ON" : "Torch turned OFF", "info");
+        } catch {
+          window.showToast("Torch control not supported on this device.", "warning");
+        }
+      });
+
+      document.getElementById("btnFullscreen").addEventListener("click", () => {
+        const el = document.getElementById("scannerCard");
+        if (!document.fullscreenElement) {
+          el.requestFullscreen?.().catch(() => window.showToast("Fullscreen not supported here.", "warning"));
+        } else {
+          document.exitFullscreen?.();
+        }
+      });
+
+      // QR Image Upload
+      document.getElementById("qrFileInput").addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const status = document.getElementById("uploadStatus");
+        status.className = "alert alert-info";
+        status.textContent = "Decoding QR image...";
+        status.classList.remove("hidden");
+        try {
+          if (isScanning) await stopCamera();
+          const fileScanner = new Html5Qrcode("qr-file-temp");
+          const decoded = await fileScanner.scanFile(file, false);
+          status.className = "alert alert-success";
+          status.textContent = "QR decoded successfully!";
+          await verifyToken(decoded);
+        } catch {
+          status.className = "alert alert-danger";
+          status.textContent = "Could not detect a readable QR code in this image. Try a clearer, cropped screenshot.";
+        }
+      });
+
+      // Manual Token Form
+      document.getElementById("manualVerifyForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        verifyToken(document.getElementById("manualTokenInput").value);
+      });
+
+      // Init
+      renderHistory();
+      loadCameras();
+      const params = new URLSearchParams(window.location.search);
+      const urlToken = params.get("token") || params.get("id");
+      if (urlToken) {
+        document.getElementById("manualTokenInput").value = urlToken;
+        verifyToken(urlToken);
+      }
+    })();
+  </script>
+</body>
+</html>

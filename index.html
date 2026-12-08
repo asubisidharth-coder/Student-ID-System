@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudentID — QR-Based Digital Student Identity & Campus Management</title>
+  <meta name="description" content="StudentID is a modern QR-based digital student identity card, verification, attendance, documents, and campus management platform." />
+  <link rel="icon" type="image/png" href="studentid-favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="brand.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container site-nav">
+      <a class="brand-link" href="index.html" aria-label="StudentID Home">
+        <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" class="brand-logo" />
+      </a>
+      <nav class="nav-links" id="publicNavLinks">
+        <a href="#features">Features</a>
+        <a href="#workflow">How It Works</a>
+        <a href="#verification">QR Verification</a>
+        <a href="verify.html">Verify ID</a>
+        <a href="credits.html">Credits</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="student.html" class="btn btn-secondary btn-sm">Student Portal</a>
+        <a href="admin.html" class="btn btn-primary btn-sm">Admin Portal</a>
+        <button class="mobile-menu-btn" id="mobileNavBtn" aria-label="Toggle Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="hero-pill">⚡ QR-Verified Digital Campus Identity • smartyugamacademy.com</span>
+          <h1>Smart <span class="gradient-text">Digital Student IDs</span> Built for Modern Campuses</h1>
+          <p class="hero-lead">
+            Replace fragile plastic ID cards with tamper-aware QR digital identities. Issue verified student credentials, track attendance, deliver private PDF certificates, publish targeted announcements, and verify any student card in seconds.
+          </p>
+          <div class="hero-cta">
+            <a href="student.html" class="btn btn-primary btn-lg">🎓 Student Portal</a>
+            <a href="verify.html" class="btn btn-secondary btn-lg">📷 Verify QR Code</a>
+            <a href="admin.html" class="btn btn-ghost btn-lg">🛡️ Admin Login</a>
+          </div>
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <strong>Instant QR</strong>
+              <span>Live active/deactivated status check</span>
+            </div>
+            <div class="hero-stat">
+              <strong>RLS Secured</strong>
+              <span>PostgreSQL Row Level Security</span>
+            </div>
+            <div class="hero-stat">
+              <strong>PDF & Mobile</strong>
+              <span>Downloadable ID & private certificates</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sample Interactive Preview Card -->
+        <div>
+          <div class="id-card-shell">
+            <div class="id-card-inner">
+              <div class="id-card-top">
+                <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" style="height:28px;" />
+                <span class="badge badge-success">Active ID</span>
+              </div>
+              <div class="id-card-body">
+                <img src="studentid-favicon.png" alt="Sample Student" class="id-photo" style="padding:12px;object-fit:contain;" />
+                <div>
+                  <div style="font-size:1.12rem;font-weight:800;">Aarav Karthikeyan</div>
+                  <div style="font-size:0.84rem;color:var(--cyan);font-family:'JetBrains Mono',monospace;margin-top:2px;">REG: 24CT0108</div>
+                  <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;">SmartYugam Academy Campus</div>
+                </div>
+              </div>
+              <div class="id-meta-grid">
+                <div class="id-field"><label>Course</label><span>Diploma Engineering</span></div>
+                <div class="id-field"><label>Department</label><span>Computer Technology</span></div>
+                <div class="id-field"><label>Academic Year</label><span>2026 – 2027 (3rd Year)</span></div>
+                <div class="id-field"><label>Token</label><span style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;">SID-A9F4C28E</span></div>
+              </div>
+              <div class="id-card-footer">
+                <div>
+                  <div style="font-size:0.74rem;color:var(--text-secondary);">SCAN TO VERIFY AUTHENTICITY</div>
+                  <div style="font-size:0.82rem;font-weight:600;color:#cbd5e1;margin-top:2px;">smartyugamacademy.com/verify.html</div>
+                </div>
+                <div class="id-qr-box" id="heroSampleQr" aria-label="Sample Verification QR"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Why Digital IDs -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2>Everything Your Campus Needs in <span class="gradient-text">One Unified Platform</span></h2>
+          <p>Purpose-built portals for students, college administrators, and public security verifiers backed by Supabase PostgreSQL, Auth, and Storage.</p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="feature-icon">🪪</div>
+            <h3>Digital ID Cards & PDF Export</h3>
+            <p class="card-subtitle">Students access their live digital identity card with photo, register number, department, unique token, scannable QR code, and one-click PDF download.</p>
+          </div>
+          <div class="card">
+            <div class="feature-icon">📷</div>
+            <h3>Real-Time QR Verification</h3>
+            <p class="card-subtitle">Verify any student instantly via live camera scan, QR image upload, verification link, or manual token—revealing only approved public details and live status.</p>
+          </div>
+          <div class="card">
+            <div class="feature-icon">🔐</div>
+            <h3>Invite-Only Admin Approval</h3>
+            <p class="card-subtitle">Prevent unauthorized signups with administrator-issued invitations and manual registration approval before student dashboards or IDs activate.</p>
+          </div>
+          <div class="card">
+            <div class="feature-icon">📊</div>
+            <h3>Attendance Management</h3>
+            <p class="card-subtitle">Admins mark individual or bulk attendance by college, course, department, year, and subject, while students track their own attendance percentage and history.</p>
+          </div>
+          <div class="card">
+            <div class="feature-icon">📄</div>
+            <h3>Private Certificates & Signed URLs</h3>
+            <p class="card-subtitle">Deliver external HTTPS links, auto-generated PDF certificates, or uploaded PDFs stored in a private Supabase bucket accessible only via short-lived signed URLs.</p>
+          </div>
+          <div class="card">
+            <div class="feature-icon">💬</div>
+            <h3>Announcements, Edits & Support</h3>
+            <p class="card-subtitle">Publish campus-wide or department-specific notices, approve profile correction requests with history, and resolve student support tickets in one place.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Invitation & Verification Workflow -->
+    <section class="section" id="workflow">
+      <div class="container">
+        <div class="section-head">
+          <h2>Controlled, Secure <span class="gradient-text">Onboarding Workflow</span></h2>
+          <p>Every identity starts with institutional authorization and remains under administrator control from day one.</p>
+        </div>
+        <div class="grid-4">
+          <div class="card">
+            <span class="badge badge-indigo">Step 1</span>
+            <h3 style="margin-top:12px;">Admin Invitation</h3>
+            <p class="card-subtitle">Administrator creates an invitation using the student's email, register number, and college name.</p>
+          </div>
+          <div class="card">
+            <span class="badge badge-info">Step 2</span>
+            <h3 style="margin-top:12px;">Student Registration</h3>
+            <p class="card-subtitle">Student claims the invitation via First-time Registration and notifies the admin for account activation.</p>
+          </div>
+          <div class="card">
+            <span class="badge badge-warning">Step 3</span>
+            <h3 style="margin-top:12px;">Manual Verification</h3>
+            <p class="card-subtitle">Administrator verifies the student email and approves the registration request to activate the digital ID.</p>
+          </div>
+          <div class="card">
+            <span class="badge badge-success">Step 4</span>
+            <h3 style="margin-top:12px;">Live Digital ID</h3>
+            <p class="card-subtitle">Student completes their profile photo and details, downloads their PDF ID, and is immediately QR-verifiable.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Public Verification Highlight -->
+    <section class="section" id="verification">
+      <div class="container">
+        <div class="card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;border-color:var(--border-accent);">
+          <div style="max-width:660px;">
+            <span class="badge badge-success" style="margin-bottom:10px;">Public Verification Centre</span>
+            <h2>Verify Any Student ID Without Logging In</h2>
+            <p class="card-subtitle" style="font-size:0.96rem;margin-top:8px;">
+              Campus security, exam invigilators, and institutional partners can scan a student's QR code using a mobile or desktop camera, upload a QR screenshot, or enter a verification token directly. Private fields like date of birth, phone number, and documents are never exposed publicly.
+            </p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;">
+            <a href="verify.html" class="btn btn-primary btn-lg">Open Verification Centre →</a>
+            <a href="credits.html" class="btn btn-ghost btn-lg">Project Info & Credits</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img src="studentid-favicon.png" alt="StudentID" style="width:28px;height:28px;border-radius:7px;" />
+        <span><strong>StudentID</strong> • QR-Based Digital Student Identity System • smartyugamacademy.com</span>
+      </div>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;">
+        <a href="student.html">Student Portal</a>
+        <a href="admin.html">Admin Portal</a>
+        <a href="verify.html">Verify QR</a>
+        <a href="credits.html">Credits</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    document.getElementById("mobileNavBtn").addEventListener("click", () => {
+      document.getElementById("publicNavLinks").classList.toggle("open");
+    });
+    if (window.QRCode) {
+      new QRCode(document.getElementById("heroSampleQr"), {
+        text: "https://smartyugamacademy.com/verify.html?token=SID-DEMO-PREVIEW",
+        width: 84,
+        height: 84,
+        colorDark: "#0b1124",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+  </script>
+</body>
+</html>

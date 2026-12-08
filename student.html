@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Portal — StudentID</title>
+  <link rel="icon" type="image/png" href="studentid-favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="brand.css" />
+</head>
+<body>
+
+  <!-- ==================== 1. AUTH VIEW ==================== -->
+  <section id="studentAuthView" class="auth-shell">
+    <div class="auth-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">
+        <a href="index.html" class="brand-link">
+          <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" style="height:36px;" />
+        </a>
+        <a href="verify.html" class="btn btn-ghost btn-sm">Verify QR</a>
+      </div>
+      <h1 style="font-size:1.5rem;margin-top:8px;">Student Portal</h1>
+      <p class="card-subtitle">Sign in to access your digital student ID, attendance, documents, and campus services.</p>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-tab="login">Student Login</button>
+        <button type="button" class="auth-tab" data-auth-tab="register">First-time Registration</button>
+      </div>
+
+      <div id="authMessageBox" class="alert hidden"></div>
+
+      <!-- Login Form -->
+      <form id="studentLoginForm">
+        <div class="form-group">
+          <label class="form-label" for="loginEmail">Student Email</label>
+          <input type="email" id="loginEmail" class="form-input" placeholder="student@college.edu" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="loginPassword">Password</label>
+          <div class="password-wrap">
+            <input type="password" id="loginPassword" class="form-input" placeholder="Enter your password" required autocomplete="current-password" />
+            <button type="button" class="password-toggle" data-toggle-pw="loginPassword">Show</button>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+          <button type="button" id="btnForgotPassword" class="btn btn-ghost btn-sm" style="border:none;padding:4px 6px;color:var(--cyan);">Forgot password?</button>
+        </div>
+        <button type="submit" id="btnLoginSubmit" class="btn btn-primary btn-block btn-lg">Sign In to Student Portal</button>
+      </form>
+
+      <!-- First-Time Registration Form -->
+      <form id="studentRegisterForm" class="hidden">
+        <div class="alert alert-info" style="font-size:0.84rem;">
+          <strong>Invitation Required:</strong> Register using the exact email and register number invited by your administrator. Your account stays inactive until administrator approval.
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regEmail">Invited Email Address</label>
+          <input type="email" id="regEmail" class="form-input" placeholder="invited.student@gmail.com" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regNumber">Register Number</label>
+          <input type="text" id="regNumber" class="form-input" placeholder="e.g. 24CT0108" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regPassword">Create Password</label>
+          <div class="password-wrap">
+            <input type="password" id="regPassword" class="form-input" placeholder="Minimum 8 characters" minlength="8" required />
+            <button type="button" class="password-toggle" data-toggle-pw="regPassword">Show</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regConfirmPassword">Confirm Password</label>
+          <div class="password-wrap">
+            <input type="password" id="regConfirmPassword" class="form-input" placeholder="Re-enter password" minlength="8" required />
+            <button type="button" class="password-toggle" data-toggle-pw="regConfirmPassword">Show</button>
+          </div>
+        </div>
+        <button type="submit" id="btnRegisterSubmit" class="btn btn-primary btn-block btn-lg">Claim Invitation & Register</button>
+      </form>
+
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;font-size:0.84rem;color:var(--text-secondary);">
+        <a href="index.html">← Back to Home</a>
+        <a href="admin.html">Administrator Portal →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. PENDING / REJECTED GATE ==================== -->
+  <section id="studentPendingView" class="auth-shell hidden">
+    <div class="auth-card" style="max-width:540px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" style="height:34px;" />
+        <span id="pendingStatusBadge" class="badge badge-warning">Pending Approval</span>
+      </div>
+      <h2 id="pendingTitle">Account Awaiting Administrator Approval</h2>
+      <p id="pendingMessage" class="card-subtitle" style="margin:10px 0 18px;font-size:0.94rem;">
+        Your invitation has been claimed, and your registration request is pending review. Please send a confirmation request to the administrator so your email can be verified and your account activated.
+      </p>
+      <div class="card" style="background:rgba(7,11,22,0.55);margin-bottom:18px;padding:14px;">
+        <div style="font-size:0.86rem;display:grid;gap:6px;">
+          <div><strong>Email:</strong> <span id="pendingEmailText">—</span></div>
+          <div><strong>Register Number:</strong> <span id="pendingRegText">—</span></div>
+          <div><strong>College:</strong> <span id="pendingCollegeText">—</span></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <a id="btnSendConfirmGmail" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-block">✉️ Send Confirmation Request via Gmail</a>
+        <button type="button" id="btnCheckApprovalAgain" class="btn btn-secondary btn-block">↻ Check Activation Status</button>
+        <button type="button" id="btnPendingSignOut" class="btn btn-ghost btn-block">Sign Out</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. PROFILE COMPLETION VIEW ==================== -->
+  <section id="studentOnboardingView" class="auth-shell hidden">
+    <div class="auth-card" style="max-width:640px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" style="height:34px;" />
+        <span class="badge badge-success">Approved • Step 2 of 2</span>
+      </div>
+      <h2>Complete Your Student Profile</h2>
+      <p class="card-subtitle" style="margin:6px 0 18px;">Your account is approved! Fill in your academic details and upload a clear passport-style photograph to activate your digital ID card.</p>
+
+      <form id="profileCompleteForm">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label" for="obPhotoFile">Student Photograph (JPG, PNG, or WebP • Max 5 MB)</label>
+            <input type="file" id="obPhotoFile" class="form-input" accept="image/jpeg,image/png,image/webp" required />
+            <span class="form-hint">Uploaded directly to secure StudentID storage.</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="obFullName">Full Name</label>
+            <input type="text" id="obFullName" class="form-input" placeholder="Full legal name" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="obCourse">Course</label>
+            <input type="text" id="obCourse" class="form-input" placeholder="e.g. Diploma / B.E / B.Sc" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="obDepartment">Department</label>
+            <input type="text" id="obDepartment" class="form-input" placeholder="e.g. Computer Technology" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="obAcademicYear">Academic Year</label>
+            <input type="text" id="obAcademicYear" class="form-input" placeholder="e.g. 2026-2027 (3rd Year)" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="obDob">Date of Birth</label>
+            <input type="date" id="obDob" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="obPhone">Contact Number</label>
+            <input type="tel" id="obPhone" class="form-input" placeholder="10-digit mobile number" required />
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;">
+          <button type="submit" id="btnCompleteProfile" class="btn btn-primary" style="flex:1;">Save & Open Dashboard</button>
+          <button type="button" id="btnOnboardingSignOut" class="btn btn-ghost">Sign Out</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==================== 4. STUDENT DASHBOARD ==================== -->
+  <div id="studentDashboardView" class="app-shell hidden">
+    <div class="sidebar-backdrop" id="studentSidebarBackdrop"></div>
+    <aside class="sidebar" id="studentSidebar">
+      <div class="sidebar-head">
+        <a href="index.html" class="brand-link">
+          <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" style="height:32px;" />
+        </a>
+        <button type="button" class="modal-close hidden" id="btnCloseStudentSidebar" aria-label="Close Menu">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="sidebar-group-label">Identity & Campus</div>
+        <button type="button" class="nav-item active" data-section="idcard"><span class="nav-item-left">🪪 Digital ID Card</span></button>
+        <button type="button" class="nav-item" data-section="announcements"><span class="nav-item-left">📢 Announcements</span><span class="nav-pill hidden" id="badgeAnnCount">0</span></button>
+        <button type="button" class="nav-item" data-section="attendance"><span class="nav-item-left">📊 Attendance</span></button>
+        <button type="button" class="nav-item" data-section="documents"><span class="nav-item-left">📄 Certificates & Docs</span></button>
+
+        <div class="sidebar-group-label">Requests & Security</div>
+        <button type="button" class="nav-item" data-section="profile-requests"><span class="nav-item-left">✏️ Profile Updates</span></button>
+        <button type="button" class="nav-item" data-section="support"><span class="nav-item-left">💬 Support Tickets</span></button>
+        <button type="button" class="nav-item" data-section="security"><span class="nav-item-left">🔑 Password & Photo</span></button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <img id="sidebarAvatar" src="studentid-favicon.png" alt="Student" style="width:38px;height:38px;border-radius:10px;object-fit:cover;border:1px solid var(--border-accent);" />
+          <div style="min-width:0;">
+            <div id="sidebarName" style="font-weight:700;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Student</div>
+            <div id="sidebarReg" style="font-size:0.76rem;color:var(--text-secondary);font-family:'JetBrains Mono',monospace;">—</div>
+          </div>
+        </div>
+        <button type="button" id="btnStudentSignOut" class="btn btn-danger btn-sm btn-block">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" id="btnStudentMenu" aria-label="Menu">☰</button>
+          <div>
+            <h2 id="studentPageTitle" style="font-size:1.15rem;">Digital Student ID Card</h2>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="topbarIdStatusBadge" class="badge badge-success">Active</span>
+          <a href="verify.html" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">Verify Page</a>
+        </div>
+      </header>
+
+      <main class="app-content">
+        <!-- SECTION A: DIGITAL ID CARD -->
+        <section id="sec-idcard" class="student-section">
+          <div class="grid-2" style="align-items:start;">
+            <div>
+              <div id="studentIdCardCapture" class="id-card-shell" style="max-width:460px;">
+                <div class="id-card-inner">
+                  <div class="id-card-top">
+                    <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" style="height:26px;" />
+                    <span id="cardStatusBadge" class="badge badge-success">Active</span>
+                  </div>
+                  <div class="id-card-body">
+                    <img id="cardPhoto" src="studentid-favicon.png" alt="Student Photo" class="id-photo" crossorigin="anonymous" />
+                    <div>
+                      <div id="cardFullName" style="font-size:1.15rem;font-weight:800;">—</div>
+                      <div id="cardRegNo" style="font-family:'JetBrains Mono',monospace;font-size:0.86rem;color:var(--cyan);margin-top:3px;">—</div>
+                      <div id="cardCollege" style="font-size:0.84rem;color:var(--text-secondary);margin-top:4px;">—</div>
+                    </div>
+                  </div>
+                  <div class="id-meta-grid">
+                    <div class="id-field"><label>Course</label><span id="cardCourse">—</span></div>
+                    <div class="id-field"><label>Department</label><span id="cardDepartment">—</span></div>
+                    <div class="id-field"><label>Academic Year</label><span id="cardYear">—</span></div>
+                    <div class="id-field"><label>Date of Birth</label><span id="cardDob">—</span></div>
+                    <div class="id-field"><label>Contact</label><span id="cardPhone">—</span></div>
+                    <div class="id-field"><label>Verification Token</label><span id="cardToken" style="font-family:'JetBrains Mono',monospace;font-size:0.76rem;">—</span></div>
+                  </div>
+                  <div class="id-card-footer">
+                    <div>
+                      <div style="font-size:0.72rem;color:var(--text-secondary);letter-spacing:0.05em;">VERIFICATION QR CODE</div>
+                      <div style="font-size:0.8rem;color:#cbd5e1;margin-top:3px;">Scan to verify live ID status</div>
+                    </div>
+                    <div class="id-qr-box" id="studentCardQr"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 style="margin-bottom:8px;">Digital ID Actions</h3>
+              <p class="card-subtitle" style="margin-bottom:18px;">Download your official digital ID card as a PDF or test your live public verification QR link.</p>
+              <div style="display:grid;gap:10px;margin-bottom:20px;">
+                <button type="button" id="btnDownloadIdPdf" class="btn btn-primary btn-block">⬇️ Download Digital ID as PDF</button>
+                <a id="btnOpenVerifyLink" href="verify.html" target="_blank" rel="noopener" class="btn btn-secondary btn-block">🔗 Open Public Verification Link</a>
+                <button type="button" id="btnCopyVerifyToken" class="btn btn-ghost btn-block">📋 Copy Verification Token</button>
+              </div>
+
+              <div id="deactivatedIdHelpBox" class="alert alert-warning hidden">
+                <strong>Your Digital ID is Currently Deactivated.</strong><br/>
+                You can submit an activation request to your campus administrator below.
+                <form id="idActivationRequestForm" style="margin-top:12px;">
+                  <div class="form-group">
+                    <label class="form-label" for="idActivationReason">Reason for Activation Request</label>
+                    <textarea id="idActivationReason" class="form-textarea" style="min-height:70px;" placeholder="Explain why your ID should be re-activated..." required></textarea>
+                  </div>
+                  <button type="submit" class="btn btn-warning btn-sm">Request ID Activation</button>
+                </form>
+              </div>
+
+              <div style="padding-top:14px;border-top:1px solid var(--border-subtle);font-size:0.84rem;color:var(--text-secondary);">
+                Need a correction to your name, department, or contact info? Submit a <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 8px;" onclick="window.switchStudentSection('profile-requests')">Profile Update Request</button>.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION B: ANNOUNCEMENTS -->
+        <section id="sec-announcements" class="student-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Campus Announcements</h3>
+                <div class="card-subtitle">Published notices for all students, your department, or directly for you.</div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshAnnouncements">↻ Refresh</button>
+            </div>
+            <div id="studentAnnouncementsList"></div>
+          </div>
+        </section>
+
+        <!-- SECTION C: ATTENDANCE -->
+        <section id="sec-attendance" class="student-section hidden">
+          <div class="kpi-grid">
+            <div class="kpi-card" style="--kpi-accent:var(--grad-brand);">
+              <div class="kpi-label">Total Records</div>
+              <div class="kpi-value" id="attTotal">0</div>
+            </div>
+            <div class="kpi-card" style="--kpi-accent:var(--grad-emerald);">
+              <div class="kpi-label">Present Days</div>
+              <div class="kpi-value" id="attPresent">0</div>
+            </div>
+            <div class="kpi-card" style="--kpi-accent:var(--grad-rose);">
+              <div class="kpi-label">Absent Days</div>
+              <div class="kpi-value" id="attAbsent">0</div>
+            </div>
+            <div class="kpi-card" style="--kpi-accent:var(--grad-amber);">
+              <div class="kpi-label">Attendance %</div>
+              <div class="kpi-value" id="attPercent">0%</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Attendance History</h3>
+                <div class="card-subtitle">Your private attendance records managed by campus administrators.</div>
+              </div>
+              <input type="search" id="attSearchInput" class="form-input" style="max-width:260px;" placeholder="Filter by subject or status..." />
+            </div>
+            <div id="studentAttendanceTable"></div>
+          </div>
+        </section>
+
+        <!-- SECTION D: CERTIFICATES & DOCUMENTS -->
+        <section id="sec-documents" class="student-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Certificates & Official Documents</h3>
+                <div class="card-subtitle">Private PDF files are delivered through short-lived signed URLs strictly for your account.</div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshDocuments">↻ Refresh</button>
+            </div>
+            <div id="studentDocumentsList"></div>
+          </div>
+        </section>
+
+        <!-- SECTION E: PROFILE UPDATE REQUESTS -->
+        <section id="sec-profile-requests" class="student-section hidden">
+          <div class="grid-2" style="align-items:start;">
+            <div class="card">
+              <h3 style="margin-bottom:6px;">Submit Profile Correction Request</h3>
+              <p class="card-subtitle" style="margin-bottom:16px;">Leave fields blank if they do not need changing. Approved edits automatically update your digital ID.</p>
+              <form id="profileRequestForm">
+                <div class="form-group">
+                  <label class="form-label" for="prFullName">Full Name</label>
+                  <input type="text" id="prFullName" class="form-input" placeholder="Leave blank to keep current" />
+                </div>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label class="form-label" for="prCourse">Course</label>
+                    <input type="text" id="prCourse" class="form-input" placeholder="e.g. Diploma" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="prDepartment">Department</label>
+                    <input type="text" id="prDepartment" class="form-input" placeholder="e.g. CSE" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="prYear">Academic Year</label>
+                    <input type="text" id="prYear" class="form-input" placeholder="e.g. 2026-2027" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="prPhone">Contact Number</label>
+                    <input type="tel" id="prPhone" class="form-input" placeholder="New phone number" />
+                  </div>
+                </div>
+                <div class="form-group" style="margin-top:12px;">
+                  <label class="form-label" for="prDob">Date of Birth</label>
+                  <input type="date" id="prDob" class="form-input" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prReason">Reason for Correction</label>
+                  <textarea id="prReason" class="form-textarea" placeholder="Explain the requested change..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Submit Correction Request</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3 style="margin-bottom:12px;">Your Request History</h3>
+              <div id="studentProfileRequestsList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION F: SUPPORT TICKETS -->
+        <section id="sec-support" class="student-section hidden">
+          <div class="grid-2" style="align-items:start;">
+            <div class="card">
+              <h3 style="margin-bottom:6px;">Open a Support Ticket</h3>
+              <p class="card-subtitle" style="margin-bottom:16px;">Report ID issues, document queries, attendance discrepancies, or portal questions.</p>
+              <form id="supportTicketForm">
+                <div class="form-group">
+                  <label class="form-label" for="ticketSubject">Subject</label>
+                  <input type="text" id="ticketSubject" class="form-input" placeholder="Brief summary of your issue" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="ticketCategory">Category</label>
+                  <select id="ticketCategory" class="form-select">
+                    <option value="Digital ID">Digital ID</option>
+                    <option value="Attendance">Attendance</option>
+                    <option value="Certificates & Documents">Certificates & Documents</option>
+                    <option value="Account & Access">Account & Access</option>
+                    <option value="General">General</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="ticketMessage">Message</label>
+                  <textarea id="ticketMessage" class="form-textarea" placeholder="Describe your issue clearly..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Submit Support Ticket</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3 style="margin-bottom:12px;">My Support Tickets</h3>
+              <div id="studentTicketsList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION G: PASSWORD & PHOTO -->
+        <section id="sec-security" class="student-section hidden">
+          <div class="grid-2" style="align-items:start;">
+            <div class="card">
+              <h3 style="margin-bottom:6px;">Change Account Password</h3>
+              <p class="card-subtitle" style="margin-bottom:16px;">Update your password for your authenticated StudentID session.</p>
+              <form id="studentChangePasswordForm">
+                <div class="form-group">
+                  <label class="form-label" for="newStudentPassword">New Password</label>
+                  <div class="password-wrap">
+                    <input type="password" id="newStudentPassword" class="form-input" minlength="8" placeholder="Minimum 8 characters" required />
+                    <button type="button" class="password-toggle" data-toggle-pw="newStudentPassword">Show</button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="confirmNewStudentPassword">Confirm New Password</label>
+                  <div class="password-wrap">
+                    <input type="password" id="confirmNewStudentPassword" class="form-input" minlength="8" placeholder="Re-enter new password" required />
+                    <button type="button" class="password-toggle" data-toggle-pw="confirmNewStudentPassword">Show</button>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Update Password</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3 style="margin-bottom:6px;">Update Student Photograph</h3>
+              <p class="card-subtitle" style="margin-bottom:16px;">Upload a JPG, PNG, or WebP photograph (max 5 MB) to refresh your ID card photo.</p>
+              <form id="studentUpdatePhotoForm">
+                <div class="form-group">
+                  <label class="form-label" for="updatePhotoFile">Select New Photograph</label>
+                  <input type="file" id="updatePhotoFile" class="form-input" accept="image/jpeg,image/png,image/webp" required />
+                </div>
+                <button type="submit" class="btn btn-secondary">Upload New Photo</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- FORGOT PASSWORD MODAL (GMAIL ADMIN CONTACT WORKFLOW) -->
+  <div class="modal-backdrop" id="forgotPasswordModal" role="dialog" aria-modal="true">
+    <div class="modal-dialog" style="max-width:460px;">
+      <div class="modal-header">
+        <h3>Forgot Password Assistance</h3>
+        <button type="button" class="modal-close" data-close-modal="forgotPasswordModal">✕</button>
+      </div>
+      <p style="color:var(--text-secondary);margin:0 0 14px;">
+        Password resets are handled manually by the StudentID administrator to protect student accounts.
+      </p>
+      <div class="alert alert-info" style="font-size:0.86rem;">
+        Click <strong>Contact Admin</strong> below to open Gmail compose addressed to <code>siddu06061@gmail.com</code> with your password reset request.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="forgotPasswordModal">Close</button>
+        <a id="btnContactAdminReset" href="#" target="_blank" rel="noopener" class="btn btn-primary">✉️ Contact Admin</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="supabase-config.js"></script>
+  <script>
+    (function () {
+      window.renderConfigWarningIfNeeded();
+
+      let currentUser = null;
+      let currentProfile = null;
+      let attendanceCache = [];
+
+      const SECTION_TITLES = {
+        "idcard": "Digital Student ID Card",
+        "announcements": "Campus Announcements",
+        "attendance": "Attendance Overview & History",
+        "documents": "Certificates & Official Documents",
+        "profile-requests": "Profile Correction Requests",
+        "support": "Student Support Tickets",
+        "security": "Password & Photograph Settings"
+      };
+
+      // Password toggles
+      document.querySelectorAll("[data-toggle-pw]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const inp = document.getElementById(btn.dataset.togglePw);
+          if (!inp) return;
+          const isPw = inp.type === "password";
+          inp.type = isPw ? "text" : "password";
+          btn.textContent = isPw ? "Hide" : "Show";
+        });
+      });
+
+      // Modal close buttons
+      document.querySelectorAll("[data-close-modal]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById(btn.dataset.closeModal)?.classList.remove("open");
+        });
+      });
+
+      // Auth tab switching
+      document.querySelectorAll("[data-auth-tab]").forEach(tab => {
+        tab.addEventListener("click", () => {
+          const mode = tab.dataset.authTab;
+          document.querySelectorAll("[data-auth-tab]").forEach(t => t.classList.remove("active"));
+          tab.classList.add("active");
+          document.getElementById("studentLoginForm").classList.toggle("hidden", mode !== "login");
+          document.getElementById("studentRegisterForm").classList.toggle("hidden", mode !== "register");
+          hideAuthMsg();
+        });
+      });
+
+      function showAuthMsg(text, type = "info") {
+        const box = document.getElementById("authMessageBox");
+        box.className = `alert alert-${type}`;
+        box.textContent = text;
+        box.classList.remove("hidden");
+      }
+      function hideAuthMsg() {
+        document.getElementById("authMessageBox").classList.add("hidden");
+      }
+
+      // Forgot Password Dialog (Gmail compose to siddu06061@gmail.com)
+      document.getElementById("btnForgotPassword").addEventListener("click", () => {
+        const emailVal = document.getElementById("loginEmail").value.trim();
+        const body = `Hello StudentID Administrator,\n\nI need help resetting my StudentID portal password.\n\nRegistered Email: ${emailVal || "[Enter your registered email]"}\nRegister Number: [Enter your register number]\n\nThank you.`;
+        const gmailUrl = window.buildGmailComposeUrl(
+          window.STUDENTID_CONFIG.ADMIN_PASSWORD_HELP_EMAIL,
+          "Password Reset/Forgot Password Request",
+          body
+        );
+        document.getElementById("btnContactAdminReset").href = gmailUrl;
+        document.getElementById("forgotPasswordModal").classList.add("open");
+      });
+
+      // Mobile sidebar controls
+      const sidebar = document.getElementById("studentSidebar");
+      const backdrop = document.getElementById("studentSidebarBackdrop");
+      function toggleSidebar(open) {
+        sidebar.classList.toggle("open", open);
+        backdrop.classList.toggle("show", open);
+      }
+      document.getElementById("btnStudentMenu").addEventListener("click", () => toggleSidebar(true));
+      backdrop.addEventListener("click", () => toggleSidebar(false));
+
+      window.switchStudentSection = function (sec) {
+        document.querySelectorAll(".student-section").forEach(el => el.classList.add("hidden"));
+        document.getElementById("sec-" + sec)?.classList.remove("hidden");
+        document.querySelectorAll("#studentSidebar .nav-item").forEach(b => {
+          b.classList.toggle("active", b.dataset.section === sec);
+        });
+        document.getElementById("studentPageTitle").textContent = SECTION_TITLES[sec] || "Student Portal";
+        toggleSidebar(false);
+      };
+
+      document.querySelectorAll("#studentSidebar .nav-item").forEach(btn => {
+        btn.addEventListener("click", () => window.switchStudentSection(btn.dataset.section));
+      });
+
+      function showView(viewId) {
+        ["studentAuthView", "studentPendingView", "studentOnboardingView", "studentDashboardView"].forEach(id => {
+          document.getElementById(id).classList.toggle("hidden", id !== viewId);
+        });
+      }
+
+      // Login
+      document.getElementById("studentLoginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideAuthMsg();
+        if (!window.isSupabaseConfigured()) {
+          showAuthMsg("Configure your Supabase publishable/anon key in supabase-config.js first.", "warning");
+          return;
+        }
+        const btn = document.getElementById("btnLoginSubmit");
+        btn.disabled = true;
+        btn.textContent = "Signing in...";
+        try {
+          const sb = window.getSupabaseClient();
+          const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+          const password = document.getElementById("loginPassword").value;
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          currentUser = data.user;
+          await evaluateStudentSession();
+        } catch (err) {
+          showAuthMsg(err.message || "Invalid email or password.", "danger");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Sign In to Student Portal";
+        }
+      });
+
+      // Invitation-Based First-Time Registration
+      document.getElementById("studentRegisterForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideAuthMsg();
+        if (!window.isSupabaseConfigured()) {
+          showAuthMsg("Configure your Supabase publishable/anon key in supabase-config.js first.", "warning");
+          return;
+        }
+        const email = document.getElementById("regEmail").value.trim().toLowerCase();
+        const regNo = document.getElementById("regNumber").value.trim().toUpperCase();
+        const pw = document.getElementById("regPassword").value;
+        const cpw = document.getElementById("regConfirmPassword").value;
+
+        if (pw !== cpw) {
+          showAuthMsg("Passwords do not match.", "danger");
+          return;
+        }
+        const btn = document.getElementById("btnRegisterSubmit");
+        btn.disabled = true;
+        btn.textContent = "Verifying Invitation...";
+
+        try {
+          const sb = window.getSupabaseClient();
+          // 1. Validate invitation exists
+          const { data: checkData, error: checkErr } = await sb.rpc("check_student_invitation", {
+            p_email: email,
+            p_register_number: regNo
+          });
+          if (checkErr) throw checkErr;
+          if (!checkData || !checkData.valid) {
+            showAuthMsg(checkData?.message || "No valid invitation found for this email and register number.", "danger");
+            return;
+          }
+
+          // 2. Create Supabase Auth account (email confirmation disabled in Supabase Auth per manual approval flow)
+          btn.textContent = "Creating Account...";
+          const { data: signUpData, error: signUpErr } = await sb.auth.signUp({ email, password: pw });
+          if (signUpErr) throw signUpErr;
+
+          // Ensure session exists (if email confirmation is disabled, signUp returns session directly)
+          if (!signUpData.session) {
+            const { error: signInErr } = await sb.auth.signInWithPassword({ email, password: pw });
+            if (signInErr) throw signInErr;
+          }
+
+          // 3. Claim invitation & create pending registration request
+          btn.textContent = "Claiming Invitation...";
+          const { error: claimErr } = await sb.rpc("claim_student_invitation", {
+            p_email: email,
+            p_register_number: regNo
+          });
+          if (claimErr) throw claimErr;
+
+          window.showToast("Invitation claimed! Awaiting administrator activation.", "success");
+          const { data: userRes } = await sb.auth.getUser();
+          currentUser = userRes.user;
+          await evaluateStudentSession();
+        } catch (err) {
+          showAuthMsg(err.message || "Registration failed.", "danger");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Claim Invitation & Register";
+        }
+      });
+
+      async function evaluateStudentSession() {
+        const sb = window.getSupabaseClient();
+        const { data: { user } } = await sb.auth.getUser();
+        if (!user) {
+          showView("studentAuthView");
+          return;
+        }
+        currentUser = user;
+
+        const { data: profile, error } = await sb
+          .from("student_profiles")
+          .select("*")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        if (error) {
+          window.showToast(error.message, "error");
+          showView("studentAuthView");
+          return;
+        }
+
+        if (!profile) {
+          showAuthMsg("No student profile is linked to this account. Administrators should sign in via the Admin Portal.", "warning");
+          await sb.auth.signOut();
+          showView("studentAuthView");
+          return;
+        }
+
+        currentProfile = profile;
+
+        if (profile.account_status !== "approved") {
+          renderPendingGate(profile);
+          showView("studentPendingView");
+          return;
+        }
+
+        if (!profile.profile_completed) {
+          showView("studentOnboardingView");
+          return;
+        }
+
+        renderDashboard(profile);
+        showView("studentDashboardView");
+        await Promise.all([
+          loadAnnouncements(),
+          loadAttendance(),
+          loadDocuments(),
+          loadProfileRequests(),
+          loadSupportTickets()
+        ]);
+      }
+
+      function renderPendingGate(profile) {
+        const isRejected = profile.account_status === "rejected";
+        const badge = document.getElementById("pendingStatusBadge");
+        badge.className = isRejected ? "badge badge-danger" : "badge badge-warning";
+        badge.textContent = isRejected ? "Registration Rejected" : "Pending Approval";
+        document.getElementById("pendingTitle").textContent = isRejected
+          ? "Registration Request Was Rejected"
+          : "Account Awaiting Administrator Approval";
+        document.getElementById("pendingMessage").textContent = isRejected
+          ? "Your registration request was rejected by an administrator. Contact your administrator if you believe this is an error."
+          : "Your account is currently inactive until an administrator verifies your email and approves your registration. Send a confirmation request below.";
+        document.getElementById("pendingEmailText").textContent = profile.email;
+        document.getElementById("pendingRegText").textContent = profile.register_number;
+        document.getElementById("pendingCollegeText").textContent = profile.college_name || "—";
+
+        const body = `Hello StudentID Administrator,\n\nI have completed First-time Registration on StudentID and request account activation.\n\nEmail: ${profile.email}\nRegister Number: ${profile.register_number}\nCollege: ${profile.college_name || ""}\n\nPlease verify my details and activate my student account.\n\nThank you.`;
+        document.getElementById("btnSendConfirmGmail").href = window.buildGmailComposeUrl(
+          window.STUDENTID_CONFIG.ADMIN_NOTIFICATION_EMAIL,
+          `StudentID Account Activation Request — ${profile.register_number}`,
+          body
+        );
+      }
+
+      document.getElementById("btnCheckApprovalAgain").addEventListener("click", async () => {
+        await evaluateStudentSession();
+        window.showToast("Checked latest account status.", "info");
+      });
+
+      async function handleSignOut() {
+        const sb = window.getSupabaseClient();
+        await sb.auth.signOut();
+        currentUser = null;
+        currentProfile = null;
+        showView("studentAuthView");
+        window.showToast("Signed out safely.", "info");
+      }
+
+      document.getElementById("btnPendingSignOut").addEventListener("click", handleSignOut);
+      document.getElementById("btnOnboardingSignOut").addEventListener("click", handleSignOut);
+      document.getElementById("btnStudentSignOut").addEventListener("click", handleSignOut);
+
+      async function uploadStudentPhoto(file) {
+        const allowed = ["image/jpeg", "image/png", "image/webp"];
+        if (!allowed.includes(file.type)) {
+          throw new Error("Only JPG, PNG, and WebP photos are allowed.");
+        }
+        if (file.size > window.STUDENTID_CONFIG.MAX_PHOTO_BYTES) {
+          throw new Error("Photograph exceeds maximum size of 5 MB.");
+        }
+        const sb = window.getSupabaseClient();
+        const ext = file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+        const path = `${currentUser.id}/avatar-${Date.now()}.${ext}`;
+        const { error: upErr } = await sb.storage.from("student-photos").upload(path, file, {
+          upsert: true,
+          contentType: file.type
+        });
+        if (upErr) throw upErr;
+        const { data: pub } = sb.storage.from("student-photos").getPublicUrl(path);
+        return { publicUrl: pub.publicUrl, storagePath: path };
+      }
+
+      // Complete Profile Onboarding
+      document.getElementById("profileCompleteForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("btnCompleteProfile");
+        btn.disabled = true;
+        btn.textContent = "Uploading & Saving...";
+        try {
+          const photoFile = document.getElementById("obPhotoFile").files?.[0];
+          if (!photoFile) throw new Error("Please select a student photograph.");
+          const { publicUrl, storagePath } = await uploadStudentPhoto(photoFile);
+          const sb = window.getSupabaseClient();
+          const { error } = await sb.from("student_profiles").update({
+            full_name: document.getElementById("obFullName").value.trim(),
+            course: document.getElementById("obCourse").value.trim(),
+            department: document.getElementById("obDepartment").value.trim(),
+            academic_year: document.getElementById("obAcademicYear").value.trim(),
+            date_of_birth: document.getElementById("obDob").value,
+            contact_number: document.getElementById("obPhone").value.trim(),
+            photo_url: publicUrl,
+            photo_path: storagePath,
+            profile_completed: true
+          }).eq("id", currentUser.id);
+          if (error) throw error;
+          window.showToast("Profile completed! Welcome to StudentID.", "success");
+          await evaluateStudentSession();
+        } catch (err) {
+          window.showToast(err.message || "Could not complete profile.", "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Save & Open Dashboard";
+        }
+      });
+
+      function renderDashboard(p) {
+        const isActive = p.id_status === "active";
+        const photo = p.photo_url || window.avatarFallback(p.full_name);
+
+        document.getElementById("sidebarAvatar").src = photo;
+        document.getElementById("sidebarName").textContent = p.full_name || p.email;
+        document.getElementById("sidebarReg").textContent = p.register_number;
+
+        const topBadge = document.getElementById("topbarIdStatusBadge");
+        topBadge.className = isActive ? "badge badge-success" : "badge badge-danger";
+        topBadge.textContent = isActive ? "Active ID" : "Deactivated ID";
+
+        const cardBadge = document.getElementById("cardStatusBadge");
+        cardBadge.className = isActive ? "badge badge-success" : "badge badge-danger";
+        cardBadge.textContent = isActive ? "Active" : "Deactivated";
+
+        document.getElementById("cardPhoto").src = photo;
+        document.getElementById("cardFullName").textContent = p.full_name || "—";
+        document.getElementById("cardRegNo").textContent = "REG: " + p.register_number;
+        document.getElementById("cardCollege").textContent = p.college_name || "—";
+        document.getElementById("cardCourse").textContent = p.course || "—";
+        document.getElementById("cardDepartment").textContent = p.department || "—";
+        document.getElementById("cardYear").textContent = p.academic_year || "—";
+        document.getElementById("cardDob").textContent = window.formatDate(p.date_of_birth);
+        document.getElementById("cardPhone").textContent = p.contact_number || "—";
+        document.getElementById("cardToken").textContent = p.verification_token;
+
+        const verifyUrl = window.buildVerifyUrl(p.verification_token);
+        document.getElementById("btnOpenVerifyLink").href = verifyUrl;
+
+        const qrContainer = document.getElementById("studentCardQr");
+        qrContainer.innerHTML = "";
+        if (window.QRCode) {
+          new QRCode(qrContainer, {
+            text: verifyUrl,
+            width: 84,
+            height: 84,
+            colorDark: "#0b1124",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        }
+
+        document.getElementById("deactivatedIdHelpBox").classList.toggle("hidden", isActive);
+      }
+
+      document.getElementById("btnCopyVerifyToken").addEventListener("click", async () => {
+        if (!currentProfile) return;
+        try {
+          await navigator.clipboard.writeText(currentProfile.verification_token);
+          window.showToast("Verification token copied!", "success");
+        } catch {
+          window.showToast("Copy failed — select token manually.", "warning");
+        }
+      });
+
+      // Download Digital ID as PDF
+      document.getElementById("btnDownloadIdPdf").addEventListener("click", async () => {
+        if (!currentProfile) return;
+        const btn = document.getElementById("btnDownloadIdPdf");
+        btn.disabled = true;
+        btn.textContent = "Generating PDF...";
+        try {
+          const cardEl = document.getElementById("studentIdCardCapture");
+          const canvas = await html2canvas(cardEl, {
+            scale: 2.5,
+            useCORS: true,
+            backgroundColor: "#070b16"
+          });
+          const imgData = canvas.toDataURL("image/png");
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+          pdf.setFillColor(7, 11, 22);
+          pdf.rect(0, 0, 210, 297, "F");
+          pdf.setTextColor(248, 250, 252);
+          pdf.setFontSize(16);
+          pdf.text("StudentID — Official Digital Student Identity Card", 105, 22, { align: "center" });
+          const imgW = 130;
+          const imgH = (canvas.height * imgW) / canvas.width;
+          pdf.addImage(imgData, "PNG", (210 - imgW) / 2, 34, imgW, imgH);
+          pdf.setFontSize(9);
+          pdf.setTextColor(148, 163, 184);
+          pdf.text(`Verification URL: ${window.buildVerifyUrl(currentProfile.verification_token)}`, 105, 44 + imgH, { align: "center" });
+          pdf.save(`StudentID-${currentProfile.register_number}.pdf`);
+          window.showToast("Digital ID PDF downloaded!", "success");
+        } catch (err) {
+          window.showToast("PDF generation failed: " + (err.message || err), "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "⬇️ Download Digital ID as PDF";
+        }
+      });
+
+      // ID Activation Request
+      document.getElementById("idActivationRequestForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const sb = window.getSupabaseClient();
+          const { error } = await sb.from("id_status_requests").insert({
+            student_id: currentUser.id,
+            requested_status: "active",
+            reason: document.getElementById("idActivationReason").value.trim()
+          });
+          if (error) throw error;
+          document.getElementById("idActivationReason").value = "";
+          window.showToast("ID activation request submitted to administrator.", "success");
+        } catch (err) {
+          window.showToast(err.message, "error");
+        }
+      });
+
+      // Announcements
+      async function loadAnnouncements() {
+        const sb = window.getSupabaseClient();
+        const { data, error } = await sb
+          .from("announcements")
+          .select("*")
+          .eq("is_published", true)
+          .order("published_at", { ascending: false });
+        const box = document.getElementById("studentAnnouncementsList");
+        if (error) {
+          box.innerHTML = `<div class="alert alert-danger">${window.escapeHtml(error.message)}</div>`;
+          return;
+        }
+        const badge = document.getElementById("badgeAnnCount");
+        badge.textContent = String(data.length);
+        badge.classList.toggle("hidden", data.length === 0);
+
+        if (!data.length) {
+          box.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📢</div><p>No campus announcements published yet.</p></div>`;
+          return;
+        }
+        box.innerHTML = `<div class="timeline">${data.map(a => `
+          <div class="timeline-item" style="flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;width:100%;flex-wrap:wrap;gap:8px;">
+              <strong>${window.escapeHtml(a.title)}</strong>
+              <span class="badge badge-indigo">${window.escapeHtml(a.audience_type === "department" ? a.target_department : a.audience_type)}</span>
+            </div>
+            <p style="margin:0;color:var(--text-secondary);white-space:pre-wrap;font-size:0.92rem;">${window.escapeHtml(a.content)}</p>
+            <div style="font-size:0.78rem;color:var(--text-muted);">Published ${window.escapeHtml(window.formatDateTime(a.published_at || a.created_at))}</div>
+          </div>
+        `).join("")}</div>`;
+      }
+      document.getElementById("btnRefreshAnnouncements").addEventListener("click", loadAnnouncements);
+
+      // Attendance
+      async function loadAttendance() {
+        const sb = window.getSupabaseClient();
+        const { data, error } = await sb
+          .from("attendance_records")
+          .select("*")
+          .eq("student_id", currentUser.id)
+          .order("attendance_date", { ascending: false });
+        if (error) return;
+        attendanceCache = data || [];
+        const total = attendanceCache.length;
+        const present = attendanceCache.filter(r => r.status === "present" || r.status === "late").length;
+        const absent = attendanceCache.filter(r => r.status === "absent").length;
+        const pct = total ? Math.round((present / total) * 100) : 0;
+
+        document.getElementById("attTotal").textContent = total;
+        document.getElementById("attPresent").textContent = present;
+        document.getElementById("attAbsent").textContent = absent;
+        document.getElementById("attPercent").textContent = pct + "%";
+        renderAttendanceRows(attendanceCache);
+      }
+
+      function renderAttendanceRows(rows) {
+        const box = document.getElementById("studentAttendanceTable");
+        if (!rows.length) {
+          box.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📊</div><p>No attendance records available yet.</p></div>`;
+          return;
+        }
+        box.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Subject</th><th>Status</th><th>Remarks</th></tr></thead>
+              <tbody>
+                ${rows.map(r => `
+                  <tr>
+                    <td>${window.escapeHtml(window.formatDate(r.attendance_date))}</td>
+                    <td>${window.escapeHtml(r.subject)}</td>
+                    <td><span class="badge ${r.status === "present" ? "badge-success" : r.status === "late" ? "badge-warning" : "badge-danger"}">${window.escapeHtml(r.status)}</span></td>
+                    <td>${window.escapeHtml(r.remarks || "—")}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      document.getElementById("attSearchInput").addEventListener("input", (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        renderAttendanceRows(attendanceCache.filter(r =>
+          (r.subject || "").toLowerCase().includes(q) ||
+          (r.status || "").toLowerCase().includes(q) ||
+          (r.attendance_date || "").includes(q)
+        ));
+      });
+
+      // Documents & Signed URLs
+      async function loadDocuments() {
+        const sb = window.getSupabaseClient();
+        const { data, error } = await sb
+          .from("student_documents")
+          .select("*")
+          .eq("student_id", currentUser.id)
+          .order("issue_date", { ascending: false });
+        const box = document.getElementById("studentDocumentsList");
+        if (error) {
+          box.innerHTML = `<div class="alert alert-danger">${window.escapeHtml(error.message)}</div>`;
+          return;
+        }
+        if (!data || !data.length) {
+          box.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📄</div><p>No certificates or official documents issued to you yet.</p></div>`;
+          return;
+        }
+        box.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Document Title</th><th>Delivery Type</th><th>Issue Date</th><th>Access</th></tr></thead>
+              <tbody>
+                ${data.map(doc => `
+                  <tr>
+                    <td><strong>${window.escapeHtml(doc.title)}</strong></td>
+                    <td><span class="badge badge-info">${window.escapeHtml(doc.delivery_type.replace("_", " "))}</span></td>
+                    <td>${window.escapeHtml(window.formatDate(doc.issue_date))}</td>
+                    <td>
+                      ${doc.delivery_type === "external_url"
+                        ? `<a href="${window.escapeHtml(doc.external_url)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Open External Link ↗</a>`
+                        : `<button type="button" class="btn btn-primary btn-sm" data-open-doc="${window.escapeHtml(doc.storage_path)}">Download Private PDF</button>`
+                      }
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        box.querySelectorAll("[data-open-doc]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const path = btn.dataset.openDoc;
+            btn.disabled = true;
+            btn.textContent = "Generating Link...";
+            try {
+              const { data: signed, error: signErr } = await sb.storage
+                .from("student-documents")
+                .createSignedUrl(path, 60);
+              if (signErr) throw signErr;
+              window.open(signed.signedUrl, "_blank", "noopener");
+            } catch (err) {
+              window.showToast("Unable to access document: " + err.message, "error");
+            } finally {
+              btn.disabled = false;
+              btn.textContent = "Download Private PDF";
+            }
+          });
+        });
+      }
+      document.getElementById("btnRefreshDocuments").addEventListener("click", loadDocuments);
+
+      // Profile Update Requests
+      async function loadProfileRequests() {
+        const sb = window.getSupabaseClient();
+        const { data } = await sb
+          .from("profile_update_requests")
+          .select("*")
+          .eq("student_id", currentUser.id)
+          .order("created_at", { ascending: false });
+        const box = document.getElementById("studentProfileRequestsList");
+        if (!data || !data.length) {
+          box.innerHTML = `<div class="empty-state"><p>No profile correction requests submitted yet.</p></div>`;
+          return;
+        }
+        box.innerHTML = `<div class="timeline">${data.map(r => `
+          <div class="timeline-item" style="flex-direction:column;gap:6px;">
+            <div style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+              <span style="font-size:0.82rem;color:var(--text-secondary);">${window.escapeHtml(window.formatDateTime(r.created_at))}</span>
+              <span class="badge ${r.status === "approved" ? "badge-success" : r.status === "rejected" ? "badge-danger" : "badge-warning"}">${window.escapeHtml(r.status)}</span>
+            </div>
+            <div style="font-size:0.86rem;"><strong>Requested:</strong> <code>${window.escapeHtml(JSON.stringify(r.requested_changes))}</code></div>
+            <div style="font-size:0.86rem;color:var(--text-secondary);"><strong>Reason:</strong> ${window.escapeHtml(r.reason)}</div>
+            ${r.admin_notes ? `<div class="alert alert-info" style="margin:4px 0 0;padding:8px 10px;font-size:0.82rem;"><strong>Admin Note:</strong> ${window.escapeHtml(r.admin_notes)}</div>` : ""}
+          </div>
+        `).join("")}</div>`;
+      }
+
+      document.getElementById("profileRequestForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const changes = {};
+        const fields = [
+          ["full_name", "prFullName"],
+          ["course", "prCourse"],
+          ["department", "prDepartment"],
+          ["academic_year", "prYear"],
+          ["contact_number", "prPhone"],
+          ["date_of_birth", "prDob"]
+        ];
+        fields.forEach(([key, id]) => {
+          const val = document.getElementById(id).value.trim();
+          if (val) changes[key] = val;
+        });
+        if (!Object.keys(changes).length) {
+          window.showToast("Enter at least one field you want to update.", "warning");
+          return;
+        }
+        try {
+          const sb = window.getSupabaseClient();
+          const { error } = await sb.from("profile_update_requests").insert({
+            student_id: currentUser.id,
+            requested_changes: changes,
+            reason: document.getElementById("prReason").value.trim()
+          });
+          if (error) throw error;
+          e.target.reset();
+          window.showToast("Profile correction request submitted.", "success");
+          await loadProfileRequests();
+        } catch (err) {
+          window.showToast(err.message, "error");
+        }
+      });
+
+      // Support Tickets
+      async function loadSupportTickets() {
+        const sb = window.getSupabaseClient();
+        const { data } = await sb
+          .from("support_tickets")
+          .select("*")
+          .eq("student_id", currentUser.id)
+          .order("created_at", { ascending: false });
+        const box = document.getElementById("studentTicketsList");
+        if (!data || !data.length) {
+          box.innerHTML = `<div class="empty-state"><p>You have not submitted any support tickets.</p></div>`;
+          return;
+        }
+        box.innerHTML = `<div class="timeline">${data.map(t => `
+          <div class="timeline-item" style="flex-direction:column;gap:6px;">
+            <div style="display:flex;justify-content:space-between;width:100%;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong>${window.escapeHtml(t.subject)}</strong>
+              <span class="badge ${t.status === "resolved" || t.status === "closed" ? "badge-success" : t.status === "in_progress" ? "badge-info" : "badge-warning"}">${window.escapeHtml(t.status.replace("_", " "))}</span>
+            </div>
+            <div style="font-size:0.78rem;color:var(--text-muted);">${window.escapeHtml(t.category)} • ${window.escapeHtml(window.formatDateTime(t.created_at))}</div>
+            <p style="margin:2px 0;font-size:0.88rem;color:var(--text-secondary);white-space:pre-wrap;">${window.escapeHtml(t.message)}</p>
+            ${t.admin_reply ? `<div class="alert alert-success" style="margin:6px 0 0;padding:10px 12px;font-size:0.86rem;"><strong>Admin Reply:</strong><br/>${window.escapeHtml(t.admin_reply)}</div>` : ""}
+          </div>
+        `).join("")}</div>`;
+      }
+
+      document.getElementById("supportTicketForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const sb = window.getSupabaseClient();
+          const { error } = await sb.from("support_tickets").insert({
+            student_id: currentUser.id,
+            subject: document.getElementById("ticketSubject").value.trim(),
+            category: document.getElementById("ticketCategory").value,
+            message: document.getElementById("ticketMessage").value.trim()
+          });
+          if (error) throw error;
+          e.target.reset();
+          window.showToast("Support ticket submitted!", "success");
+          await loadSupportTickets();
+        } catch (err) {
+          window.showToast(err.message, "error");
+        }
+      });
+
+      // Change Password
+      document.getElementById("studentChangePasswordForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const pw = document.getElementById("newStudentPassword").value;
+        const cpw = document.getElementById("confirmNewStudentPassword").value;
+        if (pw !== cpw) {
+          window.showToast("New passwords do not match.", "error");
+          return;
+        }
+        try {
+          const sb = window.getSupabaseClient();
+          const { error } = await sb.auth.updateUser({ password: pw });
+          if (error) throw error;
+          e.target.reset();
+          window.showToast("Password updated successfully!", "success");
+        } catch (err) {
+          window.showToast(err.message, "error");
+        }
+      });
+
+      // Update Photo
+      document.getElementById("studentUpdatePhotoForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const file = document.getElementById("updatePhotoFile").files?.[0];
+        if (!file) return;
+        try {
+          const { publicUrl, storagePath } = await uploadStudentPhoto(file);
+          const sb = window.getSupabaseClient();
+          const { error } = await sb.from("student_profiles")
+            .update({ photo_url: publicUrl, photo_path: storagePath })
+            .eq("id", currentUser.id);
+          if (error) throw error;
+          e.target.reset();
+          window.showToast("Student photograph updated!", "success");
+          await evaluateStudentSession();
+        } catch (err) {
+          window.showToast(err.message, "error");
+        }
+      });
+
+      // Boot session check
+      if (window.isSupabaseConfigured()) {
+        evaluateStudentSession();
+      }
+    })();
+  </script>
+</body>
+</html>

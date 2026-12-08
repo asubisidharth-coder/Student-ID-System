@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Administrator Portal — StudentID</title>
+  <link rel="icon" type="image/png" href="studentid-favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="brand.css" />
+</head>
+<body>
+
+  <!-- ==================== 1. ADMIN AUTH VIEW ==================== -->
+  <section id="adminAuthView" class="auth-shell">
+    <div class="auth-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">
+        <a href="index.html" class="brand-link">
+          <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" style="height:36px;" />
+        </a>
+        <span class="badge badge-indigo">Admin Only</span>
+      </div>
+      <h1 style="font-size:1.5rem;margin-top:8px;">Administrator Login</h1>
+      <p class="card-subtitle" style="margin-bottom:18px;">Authorized campus administrators only. Permissions are verified server-side via Supabase RLS and protected RPCs.</p>
+
+      <div id="adminAuthMsg" class="alert hidden"></div>
+
+      <form id="adminLoginForm">
+        <div class="form-group">
+          <label class="form-label" for="adminEmail">Administrator Email</label>
+          <input type="email" id="adminEmail" class="form-input" placeholder="admin@smartyugamacademy.com" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="adminPassword">Password</label>
+          <div class="password-wrap">
+            <input type="password" id="adminPassword" class="form-input" placeholder="Enter administrator password" required autocomplete="current-password" />
+            <button type="button" class="password-toggle" data-toggle-pw="adminPassword">Show</button>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+          <button type="button" id="btnAdminPasswordHelp" class="btn btn-ghost btn-sm" style="border:none;padding:4px 6px;color:var(--cyan);">Password assistance?</button>
+        </div>
+        <button type="submit" id="btnAdminLogin" class="btn btn-primary btn-block btn-lg">Sign In to Admin Console</button>
+      </form>
+
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;font-size:0.84rem;color:var(--text-secondary);">
+        <a href="index.html">← Home</a>
+        <a href="student.html">Student Portal →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. ADMIN CONSOLE ==================== -->
+  <div id="adminAppView" class="app-shell hidden">
+    <div class="sidebar-backdrop" id="adminSidebarBackdrop"></div>
+    <aside class="sidebar" id="adminSidebar">
+      <div class="sidebar-head">
+        <a href="index.html" class="brand-link">
+          <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" style="height:32px;" />
+        </a>
+        <span class="badge badge-indigo">Admin</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="sidebar-group-label">Overview</div>
+        <button type="button" class="nav-item active" data-admin-sec="overview"><span class="nav-item-left">🏠 Dashboard</span></button>
+        <button type="button" class="nav-item" data-admin-sec="timeline"><span class="nav-item-left">🕒 Activity Timeline</span></button>
+
+        <div class="sidebar-group-label">Students & Identity</div>
+        <button type="button" class="nav-item" data-admin-sec="students"><span class="nav-item-left">🎓 Students</span></button>
+        <button type="button" class="nav-item" data-admin-sec="invitations"><span class="nav-item-left">✉️ Invitations</span><span class="nav-pill hidden" id="navPillInvites">0</span></button>
+        <button type="button" class="nav-item" data-admin-sec="registrations"><span class="nav-item-left">📝 Registrations</span><span class="nav-pill hidden" id="navPillRegs">0</span></button>
+        <button type="button" class="nav-item" data-admin-sec="profile-reqs"><span class="nav-item-left">✏️ Profile Requests</span><span class="nav-pill hidden" id="navPillProfReqs">0</span></button>
+        <button type="button" class="nav-item" data-admin-sec="id-status"><span class="nav-item-left">🪪 ID Status</span><span class="nav-pill hidden" id="navPillIdReqs">0</span></button>
+        <button type="button" class="nav-item" data-admin-sec="colleges"><span class="nav-item-left">🏛️ Colleges</span></button>
+
+        <div class="sidebar-group-label">Campus Operations</div>
+        <button type="button" class="nav-item" data-admin-sec="attendance"><span class="nav-item-left">📊 Attendance</span></button>
+        <button type="button" class="nav-item" data-admin-sec="documents"><span class="nav-item-left">📄 Certificates & Docs</span></button>
+        <button type="button" class="nav-item" data-admin-sec="announcements"><span class="nav-item-left">📢 Announcements</span></button>
+        <button type="button" class="nav-item" data-admin-sec="support"><span class="nav-item-left">💬 Support Tickets</span><span class="nav-pill hidden" id="navPillTickets">0</span></button>
+
+        <div class="sidebar-group-label">System</div>
+        <button type="button" class="nav-item" data-admin-sec="reports"><span class="nav-item-left">📥 Reports & Exports</span></button>
+        <button type="button" class="nav-item" data-admin-sec="settings"><span class="nav-item-left">⚙️ Profile & Settings</span></button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+          <img id="adminSidebarAvatar" src="studentid-favicon.png" alt="Admin" style="width:36px;height:36px;border-radius:10px;object-fit:cover;border:1px solid var(--border-accent);" />
+          <div style="min-width:0;">
+            <div id="adminSidebarName" style="font-weight:700;font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Administrator</div>
+            <div id="adminSidebarEmail" style="font-size:0.74rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</div>
+          </div>
+        </div>
+        <button type="button" id="btnAdminSignOut" class="btn btn-danger btn-sm btn-block">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" id="btnAdminMenu" aria-label="Open Navigation">☰</button>
+          <h2 id="adminPageTitle" style="font-size:1.15rem;">Dashboard Overview</h2>
+        </div>
+        <div class="topbar-right">
+          <button type="button" id="btnAdminRefreshAll" class="btn btn-ghost btn-sm">↻ Sync Data</button>
+          <a href="verify.html" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Verify QR</a>
+        </div>
+      </header>
+
+      <main class="app-content">
+
+        <!-- B. DASHBOARD OVERVIEW -->
+        <section id="asec-overview" class="admin-section">
+          <div class="kpi-grid">
+            <div class="kpi-card" style="--kpi-accent:var(--grad-brand);"><div class="kpi-label">Total Accounts</div><div class="kpi-value" id="kpiTotalAccounts">0</div></div>
+            <div class="kpi-card" style="--kpi-accent:var(--grad-emerald);"><div class="kpi-label">Completed Profiles</div><div class="kpi-value" id="kpiCompletedProfiles">0</div></div>
+            <div class="kpi-card" style="--kpi-accent:var(--grad-emerald);"><div class="kpi-label">Active IDs</div><div class="kpi-value" id="kpiActiveIds">0</div></div>
+            <div class="kpi-card" style="--kpi-accent:var(--grad-rose);"><div class="kpi-label">Deactivated IDs</div><div class="kpi-value" id="kpiDeactivatedIds">0</div></div>
+            <div class="kpi-card" style="--kpi-accent:var(--grad-amber);"><div class="kpi-label">Pending Invitations</div><div class="kpi-value" id="kpiPendingInvites">0</div></div>
+            <div class="kpi-card" style="--kpi-accent:var(--grad-amber);"><div class="kpi-label">Pending Profile Reqs</div><div class="kpi-value" id="kpiPendingProfileReqs">0</div></div>
+            <div class="kpi-card" style="--kpi-accent:var(--grad-brand);"><div class="kpi-label">Pending ID Status Reqs</div><div class="kpi-value" id="kpiPendingIdReqs">0</div></div>
+            <div class="kpi-card" style="--kpi-accent:var(--grad-rose);"><div class="kpi-label">Open Support Tickets</div><div class="kpi-value" id="kpiOpenTickets">0</div></div>
+          </div>
+
+          <div class="card" style="margin-bottom:20px;">
+            <div class="card-header">
+              <h3 class="card-title">Pending-Work Quick Shortcuts</h3>
+              <span class="card-subtitle">Jump directly to items requiring review</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;" id="pendingShortcutsBar"></div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:20px;">
+            <div class="card">
+              <h3 class="card-title" style="margin-bottom:12px;">Six-Month Registration Trend</h3>
+              <div style="position:relative;height:250px;"><canvas id="chartRegTrend"></canvas></div>
+            </div>
+            <div class="card">
+              <h3 class="card-title" style="margin-bottom:12px;">College Distribution</h3>
+              <div style="position:relative;height:250px;"><canvas id="chartCollegeDist"></canvas></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Recent Registrations</h3>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="window.switchAdminSection('registrations')">View All →</button>
+            </div>
+            <div id="recentRegistrationsBox"></div>
+          </div>
+        </section>
+
+        <!-- C. STUDENT MANAGEMENT -->
+        <section id="asec-students" class="admin-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Student Directory & Management</h3>
+                <div class="card-subtitle">Search, edit profiles, update photographs, manage QR cards, toggle ID status, or permanently delete accounts.</div>
+              </div>
+              <button type="button" id="btnExportStudentsCsv" class="btn btn-secondary btn-sm">⬇️ Export CSV</button>
+            </div>
+            <div class="toolbar">
+              <input type="search" id="stuSearchInput" class="form-input" placeholder="Search name, email, or register no..." />
+              <select id="stuCollegeFilter" class="form-select"><option value="">All Colleges</option></select>
+              <select id="stuStatusFilter" class="form-select">
+                <option value="">All ID Statuses</option>
+                <option value="active">Active ID</option>
+                <option value="deactivated">Deactivated ID</option>
+              </select>
+            </div>
+            <div id="adminStudentsTableBox"></div>
+          </div>
+        </section>
+
+        <!-- D. STUDENT INVITATIONS -->
+        <section id="asec-invitations" class="admin-section hidden">
+          <div class="grid-2" style="align-items:start;">
+            <div class="card">
+              <h3 class="card-title" style="margin-bottom:6px;">Issue New Student Invitation</h3>
+              <p class="card-subtitle" style="margin-bottom:14px;">Creates an invitation record allowing the student to claim their account during First-time Registration. Creating an invitation does not automatically send an email unless configured.</p>
+              <form id="createInviteForm">
+                <div class="form-group">
+                  <label class="form-label" for="invEmail">Student Email</label>
+                  <input type="email" id="invEmail" class="form-input" placeholder="student@gmail.com" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="invRegNo">Register Number</label>
+                  <input type="text" id="invRegNo" class="form-input" placeholder="e.g. 24CT0108" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="invCollege">College Name</label>
+                  <input type="text" id="invCollege" class="form-input" placeholder="e.g. Periyar Centenary Polytechnic College" required />
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Create Invitation</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Issued Invitations</h3>
+                <button type="button" id="btnExportInvitesCsv" class="btn btn-ghost btn-sm">⬇️ CSV</button>
+              </div>
+              <div class="toolbar">
+                <input type="search" id="invSearchInput" class="form-input" placeholder="Filter by email, reg no, college..." />
+                <select id="invStatusFilter" class="form-select">
+                  <option value="">All Statuses</option>
+                  <option value="pending">Pending</option>
+                  <option value="claimed">Claimed</option>
+                  <option value="revoked">Revoked</option>
+                </select>
+              </div>
+              <div id="adminInvitesTableBox"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- E. REGISTRATION REQUESTS -->
+        <section id="asec-registrations" class="admin-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Student Registration Requests</h3>
+                <div class="card-subtitle">Verify student email addresses before approving via protected RPC <code>admin_review_student_registration_request</code>.</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="btnBulkApproveReg" class="btn btn-success btn-sm">✓ Bulk Approve</button>
+                <button type="button" id="btnBulkRejectReg" class="btn btn-danger btn-sm">✕ Bulk Reject</button>
+              </div>
+            </div>
+
+            <div class="pill-tabs" id="regFilterTabs">
+              <button type="button" class="pill-tab active" data-reg-tab="pending">Pending</button>
+              <button type="button" class="pill-tab" data-reg-tab="approved">Approved</button>
+              <button type="button" class="pill-tab" data-reg-tab="rejected">Rejected</button>
+              <button type="button" class="pill-tab" data-reg-tab="all">All Requests</button>
+            </div>
+
+            <div class="toolbar">
+              <input type="search" id="regSearchInput" class="form-input" placeholder="Search email, register number, or college..." />
+            </div>
+
+            <div id="adminRegistrationsTableBox"></div>
+          </div>
+        </section>
+
+        <!-- F. PROFILE CORRECTION REQUESTS -->
+        <section id="asec-profile-reqs" class="admin-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Profile Correction Requests</h3>
+                <div class="card-subtitle">Review requested profile changes, add administrator notes, and approve or reject.</div>
+              </div>
+              <button type="button" id="btnExportProfReqsCsv" class="btn btn-ghost btn-sm">⬇️ CSV</button>
+            </div>
+            <div class="pill-tabs" id="profReqFilterTabs">
+              <button type="button" class="pill-tab active" data-pr-tab="pending">Pending</button>
+              <button type="button" class="pill-tab" data-pr-tab="approved">Approved</button>
+              <button type="button" class="pill-tab" data-pr-tab="rejected">Rejected</button>
+              <button type="button" class="pill-tab" data-pr-tab="all">All History</button>
+            </div>
+            <div id="adminProfileReqsBox"></div>
+          </div>
+        </section>
+
+        <!-- G. DIGITAL ID STATUS MANAGEMENT -->
+        <section id="asec-id-status" class="admin-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Digital ID Status & Activation Requests</h3>
+                <div class="card-subtitle">Powered by protected RPC <code>admin_set_student_status</code>. Rejecting a request never changes the student's current ID status.</div>
+              </div>
+            </div>
+            <div id="adminIdStatusReqsBox"></div>
+          </div>
+        </section>
+
+        <!-- H. COLLEGE DIRECTORY -->
+        <section id="asec-colleges" class="admin-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">College Directory</h3>
+                <div class="card-subtitle">Grouped automatically by <code>college_name</code> from student profiles without creating duplicate entries.</div>
+              </div>
+              <button type="button" id="btnExportCollegesCsv" class="btn btn-secondary btn-sm">⬇️ Export Summary CSV</button>
+            </div>
+            <div id="adminCollegesBox"></div>
+          </div>
+        </section>
+
+        <!-- I. ATTENDANCE MANAGEMENT -->
+        <section id="asec-attendance" class="admin-section hidden">
+          <div class="grid-2" style="align-items:start;margin-bottom:20px;">
+            <!-- Individual Attendance -->
+            <div class="card">
+              <h3 class="card-title" style="margin-bottom:10px;">Record Individual Attendance</h3>
+              <form id="individualAttendanceForm">
+                <div class="form-group">
+                  <label class="form-label" for="indAttStudent">Student</label>
+                  <select id="indAttStudent" class="form-select" required></select>
+                </div>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label class="form-label" for="indAttDate">Date</label>
+                    <input type="date" id="indAttDate" class="form-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="indAttStatus">Status</label>
+                    <select id="indAttStatus" class="form-select">
+                      <option value="present">Present</option>
+                      <option value="absent">Absent</option>
+                      <option value="late">Late</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group" style="margin-top:12px;">
+                  <label class="form-label" for="indAttSubject">Subject</label>
+                  <input type="text" id="indAttSubject" class="form-input" placeholder="e.g. Web Development / General" value="General" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="indAttRemarks">Remarks (Optional)</label>
+                  <input type="text" id="indAttRemarks" class="form-input" placeholder="Optional note" />
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Save Attendance Record</button>
+              </form>
+            </div>
+
+            <!-- Bulk Attendance -->
+            <div class="card">
+              <h3 class="card-title" style="margin-bottom:10px;">Bulk Attendance Marking</h3>
+              <div class="form-grid" style="margin-bottom:12px;">
+                <div class="form-group">
+                  <label class="form-label" for="bulkAttCollege">College</label>
+                  <select id="bulkAttCollege" class="form-select"><option value="">All Colleges</option></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="bulkAttDept">Department</label>
+                  <select id="bulkAttDept" class="form-select"><option value="">All Departments</option></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="bulkAttDate">Date</label>
+                  <input type="date" id="bulkAttDate" class="form-input" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="bulkAttSubject">Subject</label>
+                  <input type="text" id="bulkAttSubject" class="form-input" value="General" />
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                <button type="button" id="btnLoadBulkRoster" class="btn btn-secondary btn-sm">Load Matching Students</button>
+                <button type="button" id="btnSaveBulkAttendance" class="btn btn-success btn-sm hidden">Save Bulk Attendance</button>
+              </div>
+              <div id="bulkAttendanceRosterBox">
+                <div class="empty-state" style="padding:18px;"><p>Select filters and click "Load Matching Students" to mark attendance in bulk.</p></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Attendance History & Filter</h3>
+                <div class="card-subtitle">Filter records by college, department, date, status, or student name.</div>
+              </div>
+              <button type="button" id="btnExportAttendanceCsv" class="btn btn-secondary btn-sm">⬇️ Export Filtered CSV</button>
+            </div>
+            <div class="toolbar">
+              <input type="search" id="attHistSearch" class="form-input" placeholder="Search student, reg no, or subject..." />
+              <select id="attHistCollege" class="form-select"><option value="">All Colleges</option></select>
+              <select id="attHistDept" class="form-select"><option value="">All Departments</option></select>
+              <input type="date" id="attHistDate" class="form-input" />
+              <select id="attHistStatus" class="form-select">
+                <option value="">All Statuses</option>
+                <option value="present">Present</option>
+                <option value="absent">Absent</option>
+                <option value="late">Late</option>
+              </select>
+            </div>
+            <div id="adminAttendanceHistoryBox"></div>
+          </div>
+        </section>
+
+        <!-- J. CERTIFICATE & DOCUMENT MANAGEMENT -->
+        <section id="asec-documents" class="admin-section hidden">
+          <div class="grid-2" style="align-items:start;">
+            <div class="card">
+              <h3 class="card-title" style="margin-bottom:6px;">Issue Student Document / Certificate</h3>
+              <p class="card-subtitle" style="margin-bottom:16px;">Private PDFs are stored in the private <code>student-documents</code> bucket (max 10 MB) and served via short-lived signed URLs.</p>
+              <form id="issueDocumentForm">
+                <div class="form-group">
+                  <label class="form-label" for="docStudentSelect">Select Student</label>
+                  <select id="docStudentSelect" class="form-select" required></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="docTitle">Document Title</label>
+                  <input type="text" id="docTitle" class="form-input" placeholder="e.g. Bonafide Certificate / Course Completion" required />
+                </div>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label class="form-label" for="docIssueDate">Issue Date</label>
+                    <input type="date" id="docIssueDate" class="form-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="docDeliveryType">Delivery Method</label>
+                    <select id="docDeliveryType" class="form-select">
+                      <option value="uploaded_pdf">Upload Existing PDF (Max 10 MB)</option>
+                      <option value="generated_pdf">Auto-Generate Official PDF</option>
+                      <option value="external_url">External HTTPS URL</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div id="docModeUpload" class="form-group" style="margin-top:12px;">
+                  <label class="form-label" for="docPdfFile">PDF File (PDF only • Max 10 MB)</label>
+                  <input type="file" id="docPdfFile" class="form-input" accept="application/pdf,.pdf" />
+                </div>
+                <div id="docModeGenerated" class="form-group hidden" style="margin-top:12px;">
+                  <label class="form-label" for="docGenDescription">Certificate Statement / Citation</label>
+                  <textarea id="docGenDescription" class="form-textarea" placeholder="This certifies that the above student is a bonafide student in good standing..."></textarea>
+                </div>
+                <div id="docModeExternal" class="form-group hidden" style="margin-top:12px;">
+                  <label class="form-label" for="docExternalUrl">External HTTPS Document URL</label>
+                  <input type="url" id="docExternalUrl" class="form-input" placeholder="https://drive.google.com/..." />
+                </div>
+
+                <button type="submit" id="btnIssueDocument" class="btn btn-primary btn-block" style="margin-top:8px;">Issue Document</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3 class="card-title" style="margin-bottom:12px;">Issued Documents</h3>
+              <div id="adminDocumentsListBox"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- K. ANNOUNCEMENT MANAGEMENT -->
+        <section id="asec-announcements" class="admin-section hidden">
+          <div class="grid-2" style="align-items:start;">
+            <div class="card">
+              <h3 class="card-title" id="annFormHeading" style="margin-bottom:12px;">Create Announcement</h3>
+              <form id="announcementForm">
+                <input type="hidden" id="annEditId" value="" />
+                <div class="form-group">
+                  <label class="form-label" for="annTitle">Title</label>
+                  <input type="text" id="annTitle" class="form-input" placeholder="Announcement headline" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="annAudience">Target Audience</label>
+                  <select id="annAudience" class="form-select">
+                    <option value="all">All Students</option>
+                    <option value="department">Specific Department</option>
+                    <option value="student">Specific Student</option>
+                  </select>
+                </div>
+                <div class="form-group hidden" id="annDeptWrap">
+                  <label class="form-label" for="annTargetDept">Target Department</label>
+                  <input type="text" id="annTargetDept" class="form-input" placeholder="e.g. Computer Technology" />
+                </div>
+                <div class="form-group hidden" id="annStudentWrap">
+                  <label class="form-label" for="annTargetStudent">Target Student</label>
+                  <select id="annTargetStudent" class="form-select"></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="annContent">Message</label>
+                  <textarea id="annContent" class="form-textarea" placeholder="Write announcement details..." required></textarea>
+                </div>
+                <div class="form-group" style="flex-direction:row;align-items:center;gap:8px;">
+                  <input type="checkbox" id="annPublished" checked />
+                  <label for="annPublished" class="form-label" style="margin:0;">Publish immediately</label>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button type="submit" class="btn btn-primary" style="flex:1;">Save Announcement</button>
+                  <button type="button" id="btnCancelAnnEdit" class="btn btn-ghost hidden">Cancel Edit</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3 class="card-title" style="margin-bottom:12px;">Published & Draft Announcements</h3>
+              <div id="adminAnnouncementsListBox"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- L. STUDENT SUPPORT MANAGEMENT -->
+        <section id="asec-support" class="admin-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Student Support Tickets</h3>
+                <div class="card-subtitle">Read student inquiries, post official replies, and update resolution status.</div>
+              </div>
+              <select id="ticketStatusFilter" class="form-select" style="max-width:200px;">
+                <option value="">All Statuses</option>
+                <option value="open">Open</option>
+                <option value="in_progress">In Progress</option>
+                <option value="resolved">Resolved</option>
+                <option value="closed">Closed</option>
+              </select>
+            </div>
+            <div id="adminTicketsListBox"></div>
+          </div>
+        </section>
+
+        <!-- M. REPORTS & EXPORTS -->
+        <section id="asec-reports" class="admin-section hidden">
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:6px;">Reports & CSV Data Exports</h3>
+            <p class="card-subtitle" style="margin-bottom:20px;">Authorized administrator exports only. Handle exported personal student records responsibly.</p>
+            <div class="grid-3">
+              <div class="card" style="background:rgba(9,14,28,0.65);">
+                <h4>🎓 Student Records</h4>
+                <p class="card-subtitle">Complete student directory with registration, department, and ID status.</p>
+                <button type="button" class="btn btn-secondary btn-sm" style="margin-top:12px;" data-report-export="students">Export CSV</button>
+              </div>
+              <div class="card" style="background:rgba(9,14,28,0.65);">
+                <h4>✉️ Invitations</h4>
+                <p class="card-subtitle">All pending, claimed, and revoked student invitations.</p>
+                <button type="button" class="btn btn-secondary btn-sm" style="margin-top:12px;" data-report-export="invitations">Export CSV</button>
+              </div>
+              <div class="card" style="background:rgba(9,14,28,0.65);">
+                <h4>✏️ Profile Requests</h4>
+                <p class="card-subtitle">Profile correction submissions with approval history and notes.</p>
+                <button type="button" class="btn btn-secondary btn-sm" style="margin-top:12px;" data-report-export="profile_requests">Export CSV</button>
+              </div>
+              <div class="card" style="background:rgba(9,14,28,0.65);">
+                <h4>🏛️ College Summaries</h4>
+                <p class="card-subtitle">Aggregated student totals and active ID counts per college.</p>
+                <button type="button" class="btn btn-secondary btn-sm" style="margin-top:12px;" data-report-export="colleges">Export CSV</button>
+              </div>
+              <div class="card" style="background:rgba(9,14,28,0.65);">
+                <h4>📊 Attendance Records</h4>
+                <p class="card-subtitle">All recorded attendance logs with date, subject, and status.</p>
+                <button type="button" class="btn btn-secondary btn-sm" style="margin-top:12px;" data-report-export="attendance">Export CSV</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- N. ACTIVITY TIMELINE -->
+        <section id="asec-timeline" class="admin-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Operational Activity Timeline</h3>
+                <div class="card-subtitle">Chronological view derived from available registration, profile, and ID status request timestamps (not a tamper-proof audit log).</div>
+              </div>
+            </div>
+            <div id="adminTimelineBox"></div>
+          </div>
+        </section>
+
+        <!-- O. ADMIN PROFILE & SETTINGS -->
+        <section id="asec-settings" class="admin-section hidden">
+          <div class="grid-2" style="align-items:start;">
+            <div class="card">
+              <h3 class="card-title" style="margin-bottom:12px;">Administrator Profile</h3>
+              <form id="adminProfileUpdateForm">
+                <div class="form-group">
+                  <label class="form-label" for="adminProfName">Full Name</label>
+                  <input type="text" id="adminProfName" class="form-input" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="adminProfPhoto">Update Profile Photo (JPG/PNG/WebP • Max 5 MB)</label>
+                  <input type="file" id="adminProfPhoto" class="form-input" accept="image/jpeg,image/png,image/webp" />
+                </div>
+                <button type="submit" class="btn btn-primary">Save Admin Profile</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3 class="card-title" style="margin-bottom:12px;">System & Developer Information</h3>
+              <div style="display:grid;gap:10px;font-size:0.9rem;color:var(--text-secondary);">
+                <div><strong style="color:var(--text-primary);">Platform:</strong> StudentID (smartyugamacademy.com)</div>
+                <div><strong style="color:var(--text-primary);">Supabase Project Ref:</strong> <code>gpbueqbyqpubrcfuaaoi</code></div>
+                <div><strong style="color:var(--text-primary);">Developer Contact:</strong> <a href="mailto:asubisidharth@gmail.com">asubisidharth@gmail.com</a></div>
+                <div><strong style="color:var(--text-primary);">Student Password Support:</strong> <a href="mailto:siddu06061@gmail.com">siddu06061@gmail.com</a></div>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;">
+                <a href="verify.html" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Open Verify Page</a>
+                <a href="credits.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Credits</a>
+                <button type="button" id="btnSettingsSignOut" class="btn btn-danger btn-sm">Sign Out</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <!-- Edit Student Modal -->
+  <div class="modal-backdrop" id="editStudentModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>Edit Student Profile</h3>
+        <button type="button" class="modal-close" data-close-modal="editStudentModal">✕</button>
+      </div>
+      <form id="adminEditStudentForm">
+        <input type="hidden" id="editStuId" />
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Full Name</label><input type="text" id="editStuName" class="form-input" /></div>
+          <div class="form-group"><label class="form-label">Register Number</label><input type="text" id="editStuReg" class="form-input" required /></div>
+          <div class="form-group"><label class="form-label">College Name</label><input type="text" id="editStuCollege" class="form-input" /></div>
+          <div class="form-group"><label class="form-label">Course</label><input type="text" id="editStuCourse" class="form-input" /></div>
+          <div class="form-group"><label class="form-label">Department</label><input type="text" id="editStuDept" class="form-input" /></div>
+          <div class="form-group"><label class="form-label">Academic Year</label><input type="text" id="editStuYear" class="form-input" /></div>
+          <div class="form-group"><label class="form-label">Date of Birth</label><input type="date" id="editStuDob" class="form-input" /></div>
+          <div class="form-group"><label class="form-label">Contact Number</label><input type="tel" id="editStuPhone" class="form-input" /></div>
+          <div class="form-group full">
+            <label class="form-label">Replace Student Photograph (Optional • Max 5 MB)</label>
+            <input type="file" id="editStuPhoto" class="form-input" accept="image/jpeg,image/png,image/webp" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="editStudentModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Student QR Card Preview Modal -->
+  <div class="modal-backdrop" id="studentQrModal">
+    <div class="modal-dialog" style="max-width:490px;">
+      <div class="modal-header">
+        <h3>Student QR Identity Card</h3>
+        <button type="button" class="modal-close" data-close-modal="studentQrModal">✕</button>
+      </div>
+      <div id="adminQrModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="studentQrModal">Close</button>
+        <button type="button" id="btnAdminDownloadStuPdf" class="btn btn-primary">⬇️ Download PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Permanent Delete Confirmation Modal -->
+  <div class="modal-backdrop" id="deleteStudentModal">
+    <div class="modal-dialog" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 style="color:var(--rose);">Permanent Student Deletion</h3>
+        <button type="button" class="modal-close" data-close-modal="deleteStudentModal">✕</button>
+      </div>
+      <div class="alert alert-danger">
+        <strong>Warning:</strong> This permanently deletes the student's authentication account, profile, attendance, documents, tickets, and stored files. This action cannot be undone.
+      </div>
+      <p id="deleteStudentSummary" style="font-size:0.9rem;color:var(--text-secondary);"></p>
+      <div class="form-group">
+        <label class="form-label" for="confirmDeleteInput">Type <code>DELETE</code> to confirm permanent deletion</label>
+        <input type="text" id="confirmDeleteInput" class="form-input" placeholder="DELETE" />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="deleteStudentModal">Cancel</button>
+        <button type="button" id="btnConfirmPermanentDelete" class="btn btn-danger-solid">Delete Permanently</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Support Ticket Reply Modal -->
+  <div class="modal-backdrop" id="replyTicketModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>Reply to Support Ticket</h3>
+        <button type="button" class="modal-close" data-close-modal="replyTicketModal">✕</button>
+      </div>
+      <div id="replyTicketMeta" class="alert alert-info" style="font-size:0.86rem;"></div>
+      <form id="adminReplyTicketForm">
+        <input type="hidden" id="replyTicketId" />
+        <div class="form-group">
+          <label class="form-label" for="replyTicketStatus">Ticket Status</label>
+          <select id="replyTicketStatus" class="form-select">
+            <option value="open">Open</option>
+            <option value="in_progress">In Progress</option>
+            <option value="resolved">Resolved</option>
+            <option value="closed">Closed</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="replyTicketText">Administrator Reply</label>
+          <textarea id="replyTicketText" class="form-textarea" placeholder="Write your response to the student..." required></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="replyTicketModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Send Reply & Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Password Help Modal -->
+  <div class="modal-backdrop" id="adminPwHelpModal">
+    <div class="modal-dialog" style="max-width:440px;">
+      <div class="modal-header">
+        <h3>Administrator Password Assistance</h3>
+        <button type="button" class="modal-close" data-close-modal="adminPwHelpModal">✕</button>
+      </div>
+      <p style="color:var(--text-secondary);">Reset your administrator password directly via the Supabase Dashboard (Authentication → Users) or contact the system maintainer at <code>asubisidharth@gmail.com</code>.</p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="adminPwHelpModal">Understood</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="admin-inline.js"></script>
+</body>
+</html>
