@@ -882,6 +882,7 @@
         .map(([k, v]) => {
           const label = ({
             full_name: "Full name",
+            college_name: "College / institution",
             course: "Course",
             department: "Department",
             academic_year: "Academic year",
