@@ -12,7 +12,7 @@ window.STUDENTID_CONFIG = {
   ADMIN_PASSWORD_HELP_EMAIL: "siddu06061@gmail.com",
   MAX_PHOTO_BYTES: 5 * 1024 * 1024,       // 5 MB (JPG/PNG/WebP)
   MAX_DOCUMENT_BYTES: 10 * 1024 * 1024,   // 10 MB (PDF only)
-  VERSION: "StudentID Approval Workflow v39"
+  VERSION: "StudentID Approval Workflow v40"
 };
 
 (function initStudentIDHelpers() {
@@ -136,13 +136,17 @@ window.STUDENTID_CONFIG = {
   };
 
   window.renderConfigWarningIfNeeded = function () {
-    if (window.isSupabaseConfigured()) return;
-    if (document.getElementById("sid-config-banner")) return;
+    const existing = document.getElementById("sid-config-banner");
+    if (window.isSupabaseConfigured()) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) return;
     const banner = document.createElement("div");
     banner.id = "sid-config-banner";
     banner.className = "config-warning-banner";
     banner.innerHTML = `
-      <span><strong>Supabase Setup Required:</strong> Open <code>supabase-config.js</code> and replace <code>YOUR_SUPABASE_ANON_KEY</code> with your Supabase Project Publishable/Anon Key, Your Supabase connection is configured; database migrations are managed separately.</span>
+      <span><strong>Supabase connection unavailable:</strong> The portal could not load its Supabase configuration. Refresh the page. If this message continues, check that <code>supabase-config.js</code> is deployed and that the Supabase JS library loaded successfully.</span>
     `;
     document.body.prepend(banner);
   };
