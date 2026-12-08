@@ -90,6 +90,11 @@ window.STUDENTID_CONFIG = {
     return `${origin}${basePath}verify.html?token=${encodeURIComponent(token)}`;
   };
 
+  window.buildGmailComposeUrl = function (to, subject, body) {
+    const params = new URLSearchParams({ view: "cm", fs: "1", to: to || "", su: subject || "", body: body || "" });
+    return `https://mail.google.com/mail/?${params.toString()}`;
+  };
+
   window.showToast = function (message, type = "info", duration = 4200) {
     let container = document.getElementById("sid-toast-container");
     if (!container) {
