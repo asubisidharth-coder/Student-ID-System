@@ -544,7 +544,19 @@
         payload.photo_path = path;
       }
 
-      const { error } = await sb.from("student_profiles").update(payload).eq("id", id);
+      const { error } = await sb.rpc("admin_update_student_profile", {
+        p_student_id: id,
+        p_full_name: payload.full_name,
+        p_register_number: payload.register_number,
+        p_college_name: payload.college_name,
+        p_course: payload.course,
+        p_department: payload.department,
+        p_academic_year: payload.academic_year,
+        p_date_of_birth: payload.date_of_birth,
+        p_contact_number: payload.contact_number,
+        p_photo_url: payload.photo_url || null,
+        p_photo_path: payload.photo_path || null
+      });
       if (error) throw error;
       document.getElementById("editStudentModal").classList.remove("open");
       window.showToast("Student profile updated!", "success");
@@ -974,7 +986,7 @@
     box.querySelectorAll("[data-idreq-app]").forEach(btn => {
       btn.addEventListener("click", async () => {
         const sb = window.getSupabaseClient();
-        const { error } = await sb.rpc("admin_set_student_status", {
+        const { error } = await sb.rpc("admin_set_student_id_status", {
           p_student_id: btn.dataset.sid,
           p_new_status: btn.dataset.target,
           p_request_id: btn.dataset.idreqApp,
@@ -991,7 +1003,7 @@
       btn.addEventListener("click", async () => {
         const sb = window.getSupabaseClient();
         // Rejecting preserves current student ID status without modification!
-        const { error } = await sb.rpc("admin_set_student_status", {
+        const { error } = await sb.rpc("admin_set_student_id_status", {
           p_student_id: btn.dataset.sid,
           p_new_status: null,
           p_request_id: btn.dataset.idreqRej,
