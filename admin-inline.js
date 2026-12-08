@@ -876,13 +876,28 @@
     }
     box.innerHTML = `<div class="timeline">${rows.map(r => {
       const s = stuMap[r.student_id] || {};
-      const changes = Object.entries(r.requested_changes || {}).map(([k, v]) =>
-        `<div><code>${window.escapeHtml(k)}</code>: <span style="color:var(--text-muted);">${window.escapeHtml(s[k] || "—")}</span> → <strong style="color:var(--emerald);">${window.escapeHtml(v)}</strong></div>`
-      ).join("");
+      const isInitialProfile = r.requested_changes?.__initial_profile === true;
+      const changes = Object.entries(r.requested_changes || {})
+        .filter(([k]) => !k.startsWith("__") && k !== "photo_path")
+        .map(([k, v]) => {
+          const label = ({
+            full_name: "Full name",
+            course: "Course",
+            department: "Department",
+            academic_year: "Academic year",
+            date_of_birth: "Date of birth",
+            contact_number: "Contact number",
+            photo_url: "Student photograph"
+          })[k] || k;
+          const value = k === "photo_url"
+            ? (v ? `<a href="${window.escapeHtml(v)}" target="_blank" rel="noopener">View uploaded photo</a>` : "Not supplied")
+            : window.escapeHtml(v);
+          return `<div><code>${window.escapeHtml(label)}</code>: <span style="color:var(--text-muted);">${window.escapeHtml(s[k] || "—")}</span> → <strong style="color:var(--emerald);">${value}</strong></div>`;
+        }).join("");
       return `
         <div class="timeline-item" style="flex-direction:column;gap:8px;">
           <div style="display:flex;justify-content:space-between;width:100%;flex-wrap:wrap;gap:8px;">
-            <div><strong>${window.escapeHtml(s.full_name || s.email || "Student")}</strong> <code>${window.escapeHtml(s.register_number || "")}</code></div>
+            <div><strong>${window.escapeHtml(s.full_name || s.email || "Student")}</strong> <code>${window.escapeHtml(s.register_number || "")}</code>${isInitialProfile ? '<span class="badge badge-info" style="margin-left:8px;">Initial profile submission</span>' : ""}</div>
             <span class="badge ${r.status === "approved" ? "badge-success" : r.status === "rejected" ? "badge-danger" : "badge-warning"}">${window.escapeHtml(r.status)}</span>
           </div>
           <div style="font-size:0.86rem;">${changes}</div>
