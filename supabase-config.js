@@ -1,19 +1,18 @@
 /* ============================================================================
  * StudentID — Centralized Supabase Configuration & Shared Helpers
  * SECURITY: Frontend uses ONLY the publishable/anon key. Never place
- * service_role keys, database passwords, or Resend API keys here.
+ * service_role keys or database passwords here.
  * ============================================================================ */
 
 window.STUDENTID_CONFIG = {
   SUPABASE_URL: "https://gpbueqbyqpubrcfuaaoi.supabase.co",
   // Paste your Supabase Project Publishable / Anon Key below:
-  SUPABASE_ANON_KEY: "YOUR_SUPABASE_ANON_KEY",
-  SITE_URL: "https://smartyugamacademy.com",
+  SUPABASE_ANON_KEY: "sb_publishable_V3IYVO0Zk1QqufVS_QNKDw_y6eE13IN",
+  SITE_URL: "https://asubisidharth-coder.github.io/Student-ID-System/",
   ADMIN_PASSWORD_HELP_EMAIL: "siddu06061@gmail.com",
-  ADMIN_NOTIFICATION_EMAIL: "asubisidharth@gmail.com",
   MAX_PHOTO_BYTES: 5 * 1024 * 1024,       // 5 MB (JPG/PNG/WebP)
   MAX_DOCUMENT_BYTES: 10 * 1024 * 1024,   // 10 MB (PDF only)
-  VERSION: "Cloudflare Deployment v38+"
+  VERSION: "StudentID Approval Workflow v39"
 };
 
 (function initStudentIDHelpers() {
@@ -89,17 +88,6 @@ window.STUDENTID_CONFIG = {
       : cfg.SITE_URL;
     const basePath = window.location.pathname.substring(0, window.location.pathname.lastIndexOf("/") + 1);
     return `${origin}${basePath}verify.html?token=${encodeURIComponent(token)}`;
-  };
-
-  window.buildGmailComposeUrl = function (to, subject, body) {
-    const params = new URLSearchParams({
-      view: "cm",
-      fs: "1",
-      to: to || "",
-      su: subject || "",
-      body: body || ""
-    });
-    return `https://mail.google.com/mail/?${params.toString()}`;
   };
 
   window.showToast = function (message, type = "info", duration = 4200) {
