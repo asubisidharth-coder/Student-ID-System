@@ -356,6 +356,10 @@
                 </div>
                 <div class="form-grid">
                   <div class="form-group">
+                    <label class="form-label" for="prCollege">College / Institution</label>
+                    <input type="text" id="prCollege" class="form-input" placeholder="New college / institution name" />
+                  </div>
+                  <div class="form-group">
                     <label class="form-label" for="prCourse">Course</label>
                     <input type="text" id="prCourse" class="form-input" placeholder="e.g. Diploma" />
                   </div>
@@ -454,7 +458,7 @@
 
             <div class="card">
               <h3 style="margin-bottom:6px;">Update Student Photograph</h3>
-              <p class="card-subtitle" style="margin-bottom:16px;">Upload a JPG, PNG, or WebP photograph (max 5 MB) to refresh your ID card photo.</p>
+              <p class="card-subtitle" style="margin-bottom:16px;">Upload a JPG, PNG, or WebP photograph (max 5 MB). Your new photo will be sent to the administrator for approval before replacing the current photo.</p>
               <form id="studentUpdatePhotoForm">
                 <div class="form-group">
                   <label class="form-label" for="updatePhotoFile">Select New Photograph</label>
@@ -1142,6 +1146,7 @@
         const changes = {};
         const fields = [
           ["full_name", "prFullName"],
+          ["college_name", "prCollege"],
           ["course", "prCourse"],
           ["department", "prDepartment"],
           ["academic_year", "prYear"],
@@ -1245,13 +1250,15 @@
         try {
           const { publicUrl, storagePath } = await uploadStudentPhoto(file);
           const sb = window.getSupabaseClient();
-          const { error } = await sb.from("student_profiles")
-            .update({ photo_url: publicUrl, photo_path: storagePath })
-            .eq("id", currentUser.id);
+          const { error } = await sb.from("update_requests").insert({
+            student_id: currentUser.id,
+            requested_changes: { photo_url: publicUrl, photo_path: storagePath },
+            reason: "Student photograph change — awaiting administrator approval"
+          });
           if (error) throw error;
           e.target.reset();
-          window.showToast("Student photograph updated!", "success");
-          await evaluateStudentSession();
+          window.showToast("Photograph change request submitted for administrator approval.", "success");
+          await loadProfileRequests();
         } catch (err) {
           window.showToast(err.message, "error");
         }
