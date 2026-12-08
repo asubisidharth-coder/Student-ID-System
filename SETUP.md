@@ -15,21 +15,17 @@ Complete QR-Based Digital Student Identity & Campus Management System built with
 
 ## 2. Supabase Configuration Steps
 1. Open your Supabase Dashboard for project **`StudentID-System`** (`https://gpbueqbyqpubrcfuaaoi.supabase.co`).
-2. **Run the Database Migration:**
-   - Go to **SQL Editor → New Query**.
-   - Paste the entire contents of `supabase/migrations/003_student_self_registration_and_profile_approval.sql` and click **Run**.
-   - Verify tables, RLS policies, RPC functions, and storage buckets (`student-photos` public-read 5 MB, `student-documents` private 10 MB PDF-only) were created.
-3. **Auth Email Confirmation Setting (Manual Approval Flow):**
-   - Go to **Authentication → Providers → Email**.
-   - Keep **Confirm email** disabled so invited students can immediately claim invitations while remaining `pending` until administrator approval.
-4. **Create Your First Administrator Account:**
-   - Go to **Authentication → Users → Add User** and create your admin login (e.g., `asubisidharth@gmail.com`). Copy the generated User UUID.
-   - Run this SQL in **SQL Editor**:
-     ```sql
-     INSERT INTO public.admin_users (user_id, email, full_name, role)
-     VALUES ('PASTE-YOUR-ADMIN-UUID-HERE', 'asubisidharth@gmail.com', 'Subisidharth Arumugam', 'super_admin')
-     ON CONFLICT (user_id) DO NOTHING;
-     ```
+2. **Database workflow migration:**
+   - `003_student_self_registration_and_profile_approval.sql` has already been applied to the connected `StudentID-System` database.
+   - Keep this migration in GitHub for version control. Do not run the original `001_studentid_schema.sql` against this existing database because it describes a different schema.
+   - Existing student records, tables, and storage buckets are preserved.
+3. **Supabase email confirmation:**
+   - Student registration requests are created by the database trigger even when email confirmation is enabled.
+   - If **Confirm email** is enabled, students must confirm using Supabase Auth's built-in email before they can sign in. No Resend integration is used.
+   - If you disable confirmation, students can sign in immediately, but their account remains blocked by the administrator-approval status.
+4. **Administrator account:**
+   - Use the administrator account already configured in `public.profiles` with `role = 'admin'`.
+   - The existing project exposes the admin identity through its compatibility view. Do not insert a duplicate administrator into a separate table.
 5. **Connect Frontend Publishable/Anon Key:**
    - Go to **Project Settings → API** and copy your **anon / publishable** key (NEVER use `service_role`).
    - Open `supabase-config.js` and replace `"YOUR_SUPABASE_ANON_KEY"` with your publishable/anon key.
