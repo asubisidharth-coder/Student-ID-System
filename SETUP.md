@@ -21,7 +21,7 @@ Complete QR-Based Digital Student Identity & Campus Management System built with
    - Existing student records, tables, and storage buckets are preserved.
 3. **Supabase email confirmation:**
    - Student registration requests are created by the database trigger even when email confirmation is enabled.
-   - If **Confirm email** is enabled, students must confirm using Supabase Auth's built-in email before they can sign in. No Resend integration is used.
+   - If **Confirm email** is enabled, students must confirm using Supabase Auth's built-in email before they can sign in. The platform uses Supabase Auth's built-in confirmation email.
    - If you disable confirmation, students can sign in immediately, but their account remains blocked by the administrator-approval status.
 4. **Administrator account:**
    - Use the administrator account already configured in `public.profiles` with `role = 'admin'`.
