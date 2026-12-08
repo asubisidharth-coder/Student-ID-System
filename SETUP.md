@@ -11,12 +11,12 @@ Complete QR-Based Digital Student Identity & Campus Management System built with
 - `brand.css` — Shared colourful dark theme (responsive for desktop, tablet, Android, iPhone)
 - `supabase-config.js` — Centralized Supabase URL, publishable/anon key, and shared helpers
 - `studentid-logo.png`, `studentid-logo-dark.webp`, `studentid-logo-light.webp`, `studentid-favicon.png` — Brand assets
-- `supabase/migrations/003_student_self_registration_and_profile_approval.sql` — Self-registration trigger and two-stage profile approval workflow
+- `supabase/migrations/003_student_self_registration_and_profile_approval.sql` and `004_approved_college_profile_updates.sql` — Self-registration trigger and approval-gated profile updates
 
 ## 2. Supabase Configuration Steps
 1. Open your Supabase Dashboard for project **`StudentID-System`** (`https://gpbueqbyqpubrcfuaaoi.supabase.co`).
 2. **Database workflow migration:**
-   - `003_student_self_registration_and_profile_approval.sql` has already been applied to the connected `StudentID-System` database.
+   - `003_student_self_registration_and_profile_approval.sql` and `004_approved_college_profile_updates.sql` have already been applied to the connected `StudentID-System` database.
    - Keep this migration in GitHub for version control. Do not run the original `001_studentid_schema.sql` against this existing database because it describes a different schema.
    - Existing student records, tables, and storage buckets are preserved.
 3. **Supabase email confirmation:**
