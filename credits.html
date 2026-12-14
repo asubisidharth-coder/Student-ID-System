@@ -1,119 +1,80 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>About StudentID | Credits and Project Information</title>
-  <link rel="icon" type="image/png" href="studentid-favicon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="brand.css" />
+<!-- Google Tag Manager -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KCM6VXK3"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<!-- End Google Tag Manager -->
 
-  <meta name="description" content="Learn about the StudentID QR-based digital student identity and campus management project." />
-  <meta name="theme-color" content="#0b1020" />
-  <meta name="robots" content="index, follow" />
-  <meta name="googlebot" content="index, follow" />
-  <link rel="canonical" href="https://asubisidharth-coder.github.io/Student-ID-System/credits.html" />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="StudentID" />
-  <meta property="og:title" content="About StudentID | Credits and Project Information" />
-  <meta property="og:description" content="Learn about the StudentID QR-based digital student identity and campus management project." />
-  <meta property="og:url" content="https://asubisidharth-coder.github.io/Student-ID-System/credits.html" />
-  <meta property="og:image" content="https://asubisidharth-coder.github.io/Student-ID-System/studentid-logo-dark.webp" />
-  <meta property="og:image:alt" content="StudentID digital student identity platform logo" />
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="About StudentID | Credits and Project Information" />
-  <meta name="twitter:description" content="Learn about the StudentID QR-based digital student identity and campus management project." />
-  <meta name="twitter:image" content="https://asubisidharth-coder.github.io/Student-ID-System/studentid-logo-dark.webp" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101d3a">
+  <title>Credits | StudentID</title>
+  <link rel="icon" type="image/png" href="studentid-favicon.png">
+  <link rel="stylesheet" href="brand.css">
+  <style>
+    *{box-sizing:border-box}
+    body{min-height:100vh;margin:0;padding:28px 16px;display:grid;place-items:center}
+    .credits-wrap{width:min(760px,100%)}
+    .credits-card{position:relative;overflow:hidden;padding:clamp(24px,5vw,48px);border:1px solid rgba(125,190,230,.25);border-radius:26px;background:rgba(12,31,61,.88);box-shadow:0 24px 70px rgba(0,0,0,.28)}
+    .credits-card:before{content:"";position:absolute;width:260px;height:260px;right:-110px;top:-130px;border-radius:50%;background:rgba(22,217,245,.13);filter:blur(3px)}
+    .brand{display:inline-flex;align-items:center;justify-content:center;padding:13px 20px;border-radius:24px;background:rgba(255,255,255,.09);border:1px solid rgba(125,190,230,.22);box-shadow:0 10px 28px rgba(0,0,0,.18)}
+    .brand img{display:block;width:min(230px,58vw);height:auto;max-height:76px;object-fit:contain}
+    .eyebrow{margin:28px 0 8px;color:#73dff1;font-size:11px;letter-spacing:.16em;font-weight:900}
+    h1{margin:0;font-size:clamp(30px,6vw,44px);line-height:1.1}
+    .subtitle{color:#b8c8dc;line-height:1.65;margin:12px 0 26px}
+    .person{display:flex;align-items:center;gap:18px;padding:20px;border:1px solid rgba(125,190,230,.2);border-radius:18px;background:rgba(255,255,255,.045)}
+    .avatar{width:68px;height:68px;flex:0 0 68px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,#1678e8,#16d9f5);color:#071226;font-size:24px;font-weight:1000}
+    .person h2{margin:0 0 5px;font-size:23px}
+    .role{color:#9deeff;font-size:13px;font-weight:800}
+    .contact{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+    .contact a{display:flex;align-items:center;gap:10px;padding:14px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(125,190,230,.18);color:#eaf6ff;text-decoration:none;overflow-wrap:anywhere}
+    .contact a:hover{border-color:#16d9f5;background:rgba(22,217,245,.08)}
+    .contact a.whatsapp{border-color:rgba(37,211,102,.34)}
+    .contact a.whatsapp:hover{border-color:#25d366;background:rgba(37,211,102,.10)}
+    .contact a.gmail{border-color:rgba(234,67,53,.30)}
+    .contact a.gmail:hover{border-color:#ea4335;background:rgba(234,67,53,.09)}
+    .contact-icon{width:22px;height:22px;flex:0 0 22px;display:block}
+    .project{margin-top:24px;padding-top:20px;border-top:1px solid rgba(125,190,230,.18);color:#b8c8dc;font-size:13px;line-height:1.7}
+    .back{display:inline-flex;margin-top:22px;color:#8deaff;text-decoration:none;font-weight:800}
+    .back:hover{text-decoration:underline}
+    @media(max-width:560px){.contact{grid-template-columns:1fr}.person{align-items:flex-start}.avatar{width:56px;height:56px;flex-basis:56px;border-radius:16px}}
+  </style>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container site-nav">
-      <a class="brand-link" href="index.html">
-        <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" class="brand-logo" />
-      </a>
-      <nav class="nav-links" id="creditsNavLinks">
-        <a href="index.html">Home</a>
-        <a href="verify.html">Verify ID</a>
-        <a href="student.html">Student Portal</a>
-        <a href="admin.html">Admin Portal</a>
-        <a href="credits.html" class="active">Credits</a>
-      </nav>
-      <div class="nav-actions">
-        <a href="student.html" class="btn btn-primary btn-sm">Launch Portal</a>
-        <button class="mobile-menu-btn" id="mobileNavBtn" aria-label="Toggle Menu">☰</button>
-      </div>
-    </div>
-  </header>
-
-  <main class="container" style="padding:48px 20px;">
-    <div class="section-head" style="text-align:left;margin:0 0 32px;max-width:none;">
-      <span class="badge badge-indigo" style="margin-bottom:10px;">About StudentID</span>
-      <h1>Project Credits & Technical Architecture</h1>
-      <p style="margin-top:8px;">QR-Based Digital Student Identity & Campus Management System deployed for educational institutions at smartyugamacademy.com.</p>
-    </div>
-
-    <div class="grid-2" style="margin-bottom:24px;">
-      <div class="card">
-        <h3 style="margin-bottom:12px;">Developer & Ownership</h3>
-        <p class="card-subtitle" style="margin-bottom:14px;">Designed, architected, and maintained as a full-stack digital campus identity solution.</p>
-        <div style="display:grid;gap:10px;font-size:0.92rem;">
-          <div><strong>Project Name:</strong> StudentID</div>
-          <div><strong>Platform Website:</strong> <a href="https://smartyugamacademy.com" target="_blank" rel="noopener">smartyugamacademy.com</a></div>
-          <div><strong>Developer Contact:</strong> <a href="mailto:asubisidharth@gmail.com">asubisidharth@gmail.com</a></div>
-          <div><strong>Password Support Contact:</strong> <a href="mailto:siddu06061@gmail.com">siddu06061@gmail.com</a></div>
-          <div><strong>Repository:</strong> <code>asubisidharth-coder/StudentID</code></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 style="margin-bottom:12px;">Core Technology Stack</h3>
-        <div style="display:grid;gap:10px;font-size:0.92rem;color:var(--text-secondary);">
-          <div><strong style="color:var(--text-primary);">Frontend:</strong> Semantic HTML5, Brand CSS3 Design System, Vanilla ES6+ JavaScript</div>
-          <div><strong style="color:var(--text-primary);">Backend & Database:</strong> Supabase PostgreSQL with Row Level Security (RLS) & Protected RPCs</div>
-          <div><strong style="color:var(--text-primary);">Authentication & Storage:</strong> Supabase Auth + Protected Storage Buckets (<code>student-photos</code>, private <code>student-documents</code>)</div>
-          <div><strong style="color:var(--text-primary);">Approval Workflow:</strong> Supabase Auth triggers, PostgreSQL functions, and Row Level Security</div>
-          <div><strong style="color:var(--text-primary);">Hosting:</strong> Cloudflare Pages</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-bottom:12px;">Open-Source Libraries Used</h3>
-      <div class="grid-3">
+  <main class="credits-wrap">
+    <section class="credits-card">
+      <div class="brand"><img src="studentid-logo-light.webp" alt="StudentID logo"></div>
+      <p class="eyebrow">CREDITS &amp; DEVELOPER</p>
+      <h1>Created with purpose.</h1>
+      <p class="subtitle">StudentID · Digital Student Identity System</p>
+      <div class="person">
+        <div class="avatar" aria-hidden="true">AS</div>
         <div>
-          <strong>@supabase/supabase-js</strong>
-          <p class="card-subtitle">Official JavaScript client for Supabase Auth, PostgreSQL, Storage, and Edge Functions.</p>
-        </div>
-        <div>
-          <strong>html5-qrcode & QRCode.js</strong>
-          <p class="card-subtitle">Cross-browser camera QR scanning, QR image file decoding, and crisp verification QR generation.</p>
-        </div>
-        <div>
-          <strong>jsPDF, html2canvas & Chart.js</strong>
-          <p class="card-subtitle">Client-side digital student ID PDF downloads, auto-generated certificates, and admin dashboard analytics.</p>
+          <h2>A. SubiSidharth</h2>
+          <div class="role">Creator &amp; Developer</div>
         </div>
       </div>
-    </div>
+      <div class="contact">
+        <a class="whatsapp" href="https://wa.me/916383613006" target="_blank" rel="noopener noreferrer" aria-label="Contact A. SubiSidharth on WhatsApp">
+          <svg class="contact-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.52 3.48A11.83 11.83 0 0 0 12.1 0C5.55 0 .22 5.33.22 11.88c0 2.1.55 4.15 1.6 5.96L.12 24l6.32-1.66a11.9 11.9 0 0 0 5.66 1.44h.01c6.55 0 11.88-5.33 11.88-11.88 0-3.17-1.23-6.15-3.47-8.42ZM12.1 21.76a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.75.98 1-3.65-.24-.38a9.83 9.83 0 1 1 8.39 4.64Zm5.4-7.37c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.77-1.66-2.07-.18-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.38-.02-.53-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.79.38-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.5 1.69.64.71.23 1.36.2 1.87.12.57-.08 1.77-.72 2.02-1.42.25-.7.25-1.3.18-1.42-.08-.13-.28-.2-.58-.35Z"/></svg>
+          <span>+91 63836 13006</span>
+        </a>
+        <a class="gmail" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=siddu06061@gmail.com" target="_blank" rel="noopener noreferrer" aria-label="Send email to siddu06061@gmail.com">
+          <svg class="contact-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M3 6.5 12 13l9-6.5V19H3z"/><path fill="#EA4335" d="M3 5h2l7 5.1L19 5h2v2l-9 6.5L3 7z"/><path fill="#34A853" d="M3 7v12h3V9.2z"/><path fill="#FBBC04" d="M18 9.2V19h3V7z"/></svg>
+          <span>siddu06061@gmail.com</span>
+        </a>
+      </div>
+      <div class="project">
+        <strong>StudentID</strong><br>
+        A Digital Student Identity System for student profiles, digital ID cards and QR-based identity verification.
+      </div>
+      <a class="back" href="admin.html">← Back to Admin Portal</a>
+    </section>
   </main>
-
-  <footer class="site-footer">
-    <div class="container footer-grid">
-      <span><strong>StudentID</strong> • QR-Based Digital Student Identity System</span>
-      <div style="display:flex;gap:16px;">
-        <a href="index.html">Home</a>
-        <a href="verify.html">Verify QR</a>
-        <a href="student.html">Student</a>
-        <a href="admin.html">Admin</a>
-      </div>
-    </div>
-  </footer>
-
-  <script>
-    document.getElementById("mobileNavBtn").addEventListener("click", () => {
-      document.getElementById("creditsNavLinks").classList.toggle("open");
-    });
-  </script>
 </body>
 </html>

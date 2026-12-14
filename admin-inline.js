@@ -1,1662 +1,476 @@
-/* ============================================================================
- * StudentID — Administrator Console JavaScript (admin-inline.js)
- * Security: All authorization enforced server-side via Supabase RLS & RPCs.
- * ============================================================================ */
 
-(function () {
-  window.renderConfigWarningIfNeeded();
-
-  const state = {
-    user: null,
-    adminProfile: null,
-    students: [],
-    invitations: [],
-    registrations: [],
-    profileRequests: [],
-    idStatusRequests: [],
-    attendance: [],
-    documents: [],
-    announcements: [],
-    tickets: [],
-    regTab: "pending",
-    profReqTab: "pending",
-    bulkRoster: [],
-    activeDeleteStudent: null,
-    activeQrStudent: null,
-    charts: { trend: null, college: null }
-  };
-
-  const SECTION_TITLES = {
-    overview: "Dashboard Overview",
-    timeline: "Operational Activity Timeline",
-    students: "Student Directory & Management",
-    invitations: "Student Invitations",
-    registrations: "Registration Requests",
-    "profile-reqs": "Profile Correction Requests",
-    "id-status": "Digital ID Status Management",
-    colleges: "College Directory",
-    attendance: "Attendance Management",
-    documents: "Certificates & Documents",
-    announcements: "Announcement Management",
-    support: "Student Support Management",
-    reports: "Reports & CSV Exports",
-    settings: "Administrator Profile & Settings"
-  };
-
-  // Helper: map student_id -> student object
-  function getStudentMap() {
-    const map = {};
-    for (const s of state.students) map[s.id] = s;
-    return map;
+const SUPABASE_URL="https://gpbueqbyqpubrcfuaaoi.supabase.co";
+const SUPABASE_KEY="sb_publishable_V3IYVO0Zk1QqufVS_QNKDw_y6eE13IN";
+let registrationRequestsCache=[],db=null,studentsCache=[],currentQr=null,adminUser=null,adminProfile=null,studentPhotoPath=null;const ADMIN_NOTIFY="asubisidharth@gmail.com";
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function publicPhoto(path){return path?db.storage.from("student-photos").getPublicUrl(path).data.publicUrl:""}async function uploadPhoto(file,ownerId){if(!file)return null;if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>5242880)throw Error("Choose JPG, PNG or WebP up to 5 MB.");const path=`${ownerId}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;const {error}=await db.storage.from("student-photos").upload(path,file,{contentType:file.type});if(error)throw error;return path}async function notify(event_type,details={}){try{await db.functions.invoke("studentid-email",{body:{event_type,details,admin_email:ADMIN_NOTIFY}})}catch(e){console.warn(e.message)}}function msg(t,err=false){
+ const old=$("adminFeedback");if(old)old.remove();
+ const el=document.createElement("div");el.id="adminFeedback";el.className="admin-feedback"+(err?" err":"");
+ el.setAttribute("role","status");el.setAttribute("aria-live","polite");
+ el.innerHTML=`<span class="admin-feedback-icon" aria-hidden="true">${err?"×":"✓"}</span><div><b>${esc(err?"Something needs attention":"Success")}</b><small>${esc(t)}</small></div>`;
+ document.body.appendChild(el);clearTimeout(window.__adminFeedbackTimer);
+ window.__adminFeedbackTimer=setTimeout(()=>el.remove(),3200);
+}
+$("acceptTerms").onclick=()=>{if(!$("termsOk").checked){alert("Please confirm the administrator notice.");return}$("terms").classList.add("hidden");$("loginPanel").classList.remove("hidden")};
+const withAdminTimeout=(promise,label,ms=12000)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" timed out. Check your internet connection and Supabase project status.")),ms))]);
+let supabaseLoadPromise=null;
+async function ensureSupabaseClient(){
+ if(db?.auth)return db;
+ if(!window.supabase?.createClient){
+  if(!supabaseLoadPromise){
+   supabaseLoadPromise=(async()=>{
+    const sources=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","https://unpkg.com/@supabase/supabase-js@2"];
+    for(const src of sources){
+     try{await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=src;script.onload=resolve;script.onerror=()=>reject(new Error("Could not load Supabase client library"));document.head.appendChild(script)});if(window.supabase?.createClient)return; }catch(e){}
+    }
+    throw new Error("Supabase client library could not be loaded. Check your internet connection or allow cdn.jsdelivr.net.");
+   })().finally(()=>{supabaseLoadPromise=null});
   }
-
-  function showAdminAuthMsg(msg, type = "danger") {
-    const el = document.getElementById("adminAuthMsg");
-    el.className = `alert alert-${type}`;
-    el.textContent = msg;
-    el.classList.remove("hidden");
-  }
-
-  function toggleSidebar(open) {
-    document.getElementById("adminSidebar").classList.toggle("open", open);
-    document.getElementById("adminSidebarBackdrop").classList.toggle("show", open);
-  }
-
-  window.switchAdminSection = function (sec) {
-    document.querySelectorAll(".admin-section").forEach(el => el.classList.add("hidden"));
-    document.getElementById("asec-" + sec)?.classList.remove("hidden");
-    document.querySelectorAll("#adminSidebar .nav-item").forEach(b => {
-      b.classList.toggle("active", b.dataset.adminSec === sec);
-    });
-    document.getElementById("adminPageTitle").textContent = SECTION_TITLES[sec] || "Admin Console";
-    toggleSidebar(false);
-  };
-
-  // UI Event Bindings
-  document.querySelectorAll("[data-toggle-pw]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const inp = document.getElementById(btn.dataset.togglePw);
-      if (!inp) return;
-      const isPw = inp.type === "password";
-      inp.type = isPw ? "text" : "password";
-      btn.textContent = isPw ? "Hide" : "Show";
-    });
-  });
-
-  document.querySelectorAll("[data-close-modal]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.getElementById(btn.dataset.closeModal)?.classList.remove("open");
-    });
-  });
-
-  document.getElementById("btnAdminMenu").addEventListener("click", () => toggleSidebar(true));
-  document.getElementById("adminSidebarBackdrop").addEventListener("click", () => toggleSidebar(false));
-  document.getElementById("btnAdminPasswordHelp").addEventListener("click", () => {
-    document.getElementById("adminPwHelpModal").classList.add("open");
-  });
-
-  document.querySelectorAll("#adminSidebar .nav-item").forEach(btn => {
-    btn.addEventListener("click", () => window.switchAdminSection(btn.dataset.adminSec));
-  });
-
-  // Set default dates to today
-  const todayIso = new Date().toISOString().slice(0, 10);
-  ["indAttDate", "bulkAttDate", "docIssueDate"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el && !el.value) el.value = todayIso;
-  });
-
-  // ==================== A. ADMIN AUTHENTICATION ====================
-  document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    document.getElementById("adminAuthMsg").classList.add("hidden");
-    if (!window.isSupabaseConfigured()) {
-      showAdminAuthMsg("Configure your Supabase publishable/anon key in supabase-config.js first.", "warning");
-      return;
-    }
-    const btn = document.getElementById("btnAdminLogin");
-    btn.disabled = true;
-    btn.textContent = "Verifying Administrator...";
-    try {
-      const sb = window.getSupabaseClient();
-      const email = document.getElementById("adminEmail").value.trim().toLowerCase();
-      const password = document.getElementById("adminPassword").value;
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      await verifyAdminAndBoot();
-    } catch (err) {
-      showAdminAuthMsg(err.message || "Authentication failed.", "danger");
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Sign In to Admin Console";
-    }
-  });
-
-  async function verifyAdminAndBoot() {
-    const sb = window.getSupabaseClient();
-    const { data: { user } } = await sb.auth.getUser();
-    if (!user) {
-      document.getElementById("adminAuthView").classList.remove("hidden");
-      document.getElementById("adminAppView").classList.add("hidden");
-      return;
-    }
-
-    // Strict server-side admin verification via SECURITY DEFINER RPC
-    const { data: isAdmin, error: roleErr } = await sb.rpc("is_admin");
-    if (roleErr || !isAdmin) {
-      await sb.auth.signOut();
-      showAdminAuthMsg("Access Denied: Your account does not have administrator privileges. Students must sign in through the Student Portal.", "danger");
-      document.getElementById("adminAuthView").classList.remove("hidden");
-      document.getElementById("adminAppView").classList.add("hidden");
-      return;
-    }
-
-    state.user = user;
-    document.getElementById("adminAuthView").classList.add("hidden");
-    document.getElementById("adminAppView").classList.remove("hidden");
-    await syncAllAdminData();
-  }
-
-  async function handleAdminSignOut() {
-    const sb = window.getSupabaseClient();
-    await sb.auth.signOut();
-    state.user = null;
-    document.getElementById("adminAppView").classList.add("hidden");
-    document.getElementById("adminAuthView").classList.remove("hidden");
-    window.showToast("Signed out of Administrator Console.", "info");
-  }
-
-  document.getElementById("btnAdminSignOut").addEventListener("click", handleAdminSignOut);
-  document.getElementById("btnSettingsSignOut").addEventListener("click", handleAdminSignOut);
-  document.getElementById("btnAdminRefreshAll").addEventListener("click", async () => {
-    await syncAllAdminData();
-    window.showToast("Dashboard data synchronized.", "success");
-  });
-
-  // ==================== DATA SYNC ====================
-  async function syncAllAdminData() {
-    const sb = window.getSupabaseClient();
-    const [
-      adminRes,
-      stuRes,
-      invRes,
-      regRes,
-      profReqRes,
-      idReqRes,
-      attRes,
-      docRes,
-      annRes,
-      tktRes
-    ] = await Promise.all([
-      sb.from("admin_users").select("*").eq("user_id", state.user.id).maybeSingle(),
-      sb.from("student_profiles").select("*").order("created_at", { ascending: false }),
-      sb.from("student_invitations").select("*").order("created_at", { ascending: false }),
-      sb.from("registration_requests").select("*").order("created_at", { ascending: false }),
-      sb.from("profile_update_requests").select("*").order("created_at", { ascending: false }),
-      sb.from("id_status_requests").select("*").order("created_at", { ascending: false }),
-      sb.from("attendance_records").select("*").order("attendance_date", { ascending: false }).limit(1500),
-      sb.from("student_documents").select("*").order("created_at", { ascending: false }),
-      sb.from("announcements").select("*").order("created_at", { ascending: false }),
-      sb.from("support_tickets").select("*").order("created_at", { ascending: false })
-    ]);
-
-    state.adminProfile = adminRes.data || { full_name: "Administrator", email: state.user.email };
-    state.students = stuRes.data || [];
-    state.invitations = invRes.data || [];
-    state.registrations = regRes.data || [];
-    state.profileRequests = profReqRes.data || [];
-    state.idStatusRequests = idReqRes.data || [];
-    state.attendance = attRes.data || [];
-    state.documents = docRes.data || [];
-    state.announcements = annRes.data || [];
-    state.tickets = tktRes.data || [];
-
-    renderAdminIdentity();
-    populateDynamicSelects();
-    renderOverview();
-    renderStudentsTable();
-    renderInvitationsTable();
-    renderRegistrationsTable();
-    renderProfileRequests();
-    renderIdStatusRequests();
-    renderCollegeDirectory();
-    renderAttendanceHistory();
-    renderDocumentsList();
-    renderAnnouncementsList();
-    renderTicketsList();
-    renderTimeline();
-  }
-
-  function renderAdminIdentity() {
-    const p = state.adminProfile;
-    const avatar = p.avatar_url || window.avatarFallback(p.full_name || "Admin");
-    document.getElementById("adminSidebarAvatar").src = avatar;
-    document.getElementById("adminSidebarName").textContent = p.full_name || "Administrator";
-    document.getElementById("adminSidebarEmail").textContent = p.email || state.user.email;
-    document.getElementById("adminProfName").value = p.full_name || "Administrator";
-  }
-
-  function populateDynamicSelects() {
-    const colleges = [...new Set(state.students.map(s => (s.college_name || "").trim()).filter(Boolean))].sort();
-    const depts = [...new Set(state.students.map(s => (s.department || "").trim()).filter(Boolean))].sort();
-
-    const fillSelect = (id, items, defaultLabel) => {
-      const sel = document.getElementById(id);
-      if (!sel) return;
-      const prev = sel.value;
-      sel.innerHTML = `<option value="">${defaultLabel}</option>` +
-        items.map(v => `<option value="${window.escapeHtml(v)}">${window.escapeHtml(v)}</option>`).join("");
-      if (items.includes(prev)) sel.value = prev;
-    };
-
-    fillSelect("stuCollegeFilter", colleges, "All Colleges");
-    fillSelect("bulkAttCollege", colleges, "All Colleges");
-    fillSelect("attHistCollege", colleges, "All Colleges");
-    fillSelect("bulkAttDept", depts, "All Departments");
-    fillSelect("attHistDept", depts, "All Departments");
-
-    const studentOptions = state.students.map(s =>
-      `<option value="${window.escapeHtml(s.id)}">${window.escapeHtml(s.full_name || s.email)} (${window.escapeHtml(s.register_number)})</option>`
-    ).join("");
-
-    ["indAttStudent", "docStudentSelect", "annTargetStudent"].forEach(id => {
-      const sel = document.getElementById(id);
-      if (!sel) return;
-      sel.innerHTML = state.students.length
-        ? `<option value="">Select a student...</option>` + studentOptions
-        : `<option value="">No students available</option>`;
-    });
-  }
-
-  // ==================== B. DASHBOARD OVERVIEW ====================
-  function renderOverview() {
-    const total = state.students.length;
-    const completed = state.students.filter(s => s.profile_completed).length;
-    const activeIds = state.students.filter(s => s.id_status === "active").length;
-    const deactivatedIds = state.students.filter(s => s.id_status === "deactivated").length;
-    const pendInvites = state.invitations.filter(i => i.status === "pending").length;
-    const pendRegs = state.registrations.filter(r => r.status === "pending").length;
-    const pendProfReqs = state.profileRequests.filter(r => r.status === "pending").length;
-    const pendIdReqs = state.idStatusRequests.filter(r => r.status === "pending").length;
-    const openTickets = state.tickets.filter(t => t.status === "open" || t.status === "in_progress").length;
-
-    document.getElementById("kpiTotalAccounts").textContent = total;
-    document.getElementById("kpiCompletedProfiles").textContent = completed;
-    document.getElementById("kpiActiveIds").textContent = activeIds;
-    document.getElementById("kpiDeactivatedIds").textContent = deactivatedIds;
-    document.getElementById("kpiPendingInvites").textContent = pendInvites;
-    document.getElementById("kpiPendingProfileReqs").textContent = pendProfReqs;
-    document.getElementById("kpiPendingIdReqs").textContent = pendIdReqs;
-    document.getElementById("kpiOpenTickets").textContent = openTickets;
-
-    const setPill = (id, count) => {
-      const el = document.getElementById(id);
-      el.textContent = String(count);
-      el.classList.toggle("hidden", count === 0);
-    };
-    setPill("navPillInvites", pendInvites);
-    setPill("navPillRegs", pendRegs);
-    setPill("navPillProfReqs", pendProfReqs);
-    setPill("navPillIdReqs", pendIdReqs);
-    setPill("navPillTickets", openTickets);
-
-    // Shortcuts
-    const shortcuts = [
-      { label: `Pending Registrations (${pendRegs})`, sec: "registrations", cls: pendRegs ? "btn-warning" : "btn-ghost" },
-      { label: `Profile Corrections (${pendProfReqs})`, sec: "profile-reqs", cls: pendProfReqs ? "btn-warning" : "btn-ghost" },
-      { label: `ID Status Requests (${pendIdReqs})`, sec: "id-status", cls: pendIdReqs ? "btn-warning" : "btn-ghost" },
-      { label: `Open Support Tickets (${openTickets})`, sec: "support", cls: openTickets ? "btn-danger" : "btn-ghost" },
-      { label: "Issue New Invitation", sec: "invitations", cls: "btn-secondary" }
-    ];
-    document.getElementById("pendingShortcutsBar").innerHTML = shortcuts.map(s =>
-      `<button type="button" class="btn ${s.cls} btn-sm" onclick="window.switchAdminSection('${s.sec}')">${window.escapeHtml(s.label)}</button>`
-    ).join("");
-
-    // Recent Registrations
-    const recent = state.registrations.slice(0, 6);
-    const recBox = document.getElementById("recentRegistrationsBox");
-    if (!recent.length) {
-      recBox.innerHTML = `<div class="empty-state" style="padding:20px;"><p>No student registrations recorded yet.</p></div>`;
-    } else {
-      recBox.innerHTML = `
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Email</th><th>Register No</th><th>College</th><th>Status</th><th>Submitted</th></tr></thead>
-            <tbody>
-              ${recent.map(r => `
-                <tr>
-                  <td>${window.escapeHtml(r.email)}</td>
-                  <td><code>${window.escapeHtml(r.register_number)}</code></td>
-                  <td>${window.escapeHtml(r.college_name || "—")}</td>
-                  <td><span class="badge ${r.status === "approved" ? "badge-success" : r.status === "rejected" ? "badge-danger" : "badge-warning"}">${window.escapeHtml(r.status)}</span></td>
-                  <td>${window.escapeHtml(window.formatDateTime(r.created_at))}</td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        </div>
-      `;
-    }
-
-    renderOverviewCharts();
-  }
-
-  function renderOverviewCharts() {
-    if (!window.Chart) return;
-    // Six-Month Registration Trend
-    const now = new Date();
-    const labels = [];
-    const monthKeys = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      labels.push(d.toLocaleDateString("en-IN", { month: "short", year: "2-digit" }));
-      monthKeys.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
-    }
-    const counts = monthKeys.map(k => state.registrations.filter(r => (r.created_at || "").startsWith(k)).length);
-
-    if (state.charts.trend) state.charts.trend.destroy();
-    state.charts.trend = new Chart(document.getElementById("chartRegTrend"), {
-      type: "line",
-      data: {
-        labels,
-        datasets: [{
-          label: "Registrations",
-          data: counts,
-          borderColor: "#06b6d4",
-          backgroundColor: "rgba(6, 182, 212, 0.16)",
-          fill: true,
-          tension: 0.35,
-          pointBackgroundColor: "#6366f1",
-          pointRadius: 4
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.08)" } },
-          y: { beginAtZero: true, ticks: { stepSize: 1, color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.08)" } }
-        }
-      }
-    });
-
-    // College Distribution
-    const colMap = {};
-    for (const s of state.students) {
-      const c = (s.college_name || "Unspecified").trim();
-      colMap[c] = (colMap[c] || 0) + 1;
-    }
-    const colLabels = Object.keys(colMap);
-    const colData = Object.values(colMap);
-
-    if (state.charts.college) state.charts.college.destroy();
-    state.charts.college = new Chart(document.getElementById("chartCollegeDist"), {
-      type: "doughnut",
-      data: {
-        labels: colLabels.length ? colLabels : ["No Data"],
-        datasets: [{
-          data: colData.length ? colData : [1],
-          backgroundColor: ["#6366f1", "#06b6d4", "#a855f7", "#10b981", "#f59e0b", "#f43f5e"],
-          borderColor: "#0e1529",
-          borderWidth: 2
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { position: "bottom", labels: { color: "#cbd5e1", boxWidth: 12 } }
-        }
-      }
-    });
-  }
-
-  // ==================== C. STUDENT MANAGEMENT ====================
-  function getFilteredStudents() {
-    const q = (document.getElementById("stuSearchInput").value || "").trim().toLowerCase();
-    const col = document.getElementById("stuCollegeFilter").value;
-    const status = document.getElementById("stuStatusFilter").value;
-    return state.students.filter(s => {
-      if (col && (s.college_name || "").trim() !== col) return false;
-      if (status && s.id_status !== status) return false;
-      if (q) {
-        const hay = `${s.full_name || ""} ${s.email || ""} ${s.register_number || ""}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }
-
-  function renderStudentsTable() {
-    const rows = getFilteredStudents();
-    const box = document.getElementById("adminStudentsTableBox");
-    if (!rows.length) {
-      box.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🎓</div><p>No student records match the current filters.</p></div>`;
-      return;
-    }
-    box.innerHTML = `
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Student</th>
-              <th>Register No</th>
-              <th>College & Dept</th>
-              <th>Account</th>
-              <th>ID Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map(s => `
-              <tr>
-                <td>
-                  <div style="display:flex;align-items:center;gap:10px;">
-                    <img src="${window.escapeHtml(s.photo_url || window.avatarFallback(s.full_name))}" alt="" style="width:36px;height:36px;border-radius:9px;object-fit:cover;flex-shrink:0;" />
-                    <div>
-                      <strong>${window.escapeHtml(s.full_name || "Profile Incomplete")}</strong>
-                      <div style="font-size:0.78rem;color:var(--text-secondary);">${window.escapeHtml(s.email)}</div>
-                    </div>
-                  </div>
-                </td>
-                <td><code>${window.escapeHtml(s.register_number)}</code></td>
-                <td>
-                  <div>${window.escapeHtml(s.college_name || "—")}</div>
-                  <div style="font-size:0.78rem;color:var(--text-secondary);">${window.escapeHtml(s.department || "—")} ${s.academic_year ? "• " + window.escapeHtml(s.academic_year) : ""}</div>
-                </td>
-                <td><span class="badge ${s.account_status === "approved" ? "badge-success" : s.account_status === "rejected" ? "badge-danger" : "badge-warning"}">${window.escapeHtml(s.account_status)}</span></td>
-                <td><span class="badge ${s.id_status === "active" ? "badge-success" : "badge-danger"}">${window.escapeHtml(s.id_status)}</span></td>
-                <td>
-                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                    <button type="button" class="btn btn-ghost btn-sm" data-stu-edit="${s.id}">Edit</button>
-                    <button type="button" class="btn btn-secondary btn-sm" data-stu-qr="${s.id}">QR Card</button>
-                    <button type="button" class="btn ${s.id_status === "active" ? "btn-warning" : "btn-success"} btn-sm" data-stu-toggle="${s.id}" data-next-status="${s.id_status === "active" ? "deactivated" : "active"}">
-                      ${s.id_status === "active" ? "Deactivate" : "Activate"}
-                    </button>
-                    <button type="button" class="btn btn-danger btn-sm" data-stu-del="${s.id}">Delete</button>
-                  </div>
-                </td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
-
-    box.querySelectorAll("[data-stu-edit]").forEach(b => b.addEventListener("click", () => openEditStudentModal(b.dataset.stuEdit)));
-    box.querySelectorAll("[data-stu-qr]").forEach(b => b.addEventListener("click", () => openStudentQrModal(b.dataset.stuQr)));
-    box.querySelectorAll("[data-stu-toggle]").forEach(b => b.addEventListener("click", () => toggleStudentIdStatus(b.dataset.stuToggle, b.dataset.nextStatus)));
-    box.querySelectorAll("[data-stu-del]").forEach(b => b.addEventListener("click", () => openDeleteStudentModal(b.dataset.stuDel)));
-  }
-
-  ["stuSearchInput", "stuCollegeFilter", "stuStatusFilter"].forEach(id => {
-    document.getElementById(id).addEventListener("input", renderStudentsTable);
-    document.getElementById(id).addEventListener("change", renderStudentsTable);
-  });
-
-  function openEditStudentModal(id) {
-    const s = state.students.find(x => x.id === id);
-    if (!s) return;
-    document.getElementById("editStuId").value = s.id;
-    document.getElementById("editStuName").value = s.full_name || "";
-    document.getElementById("editStuReg").value = s.register_number || "";
-    document.getElementById("editStuCollege").value = s.college_name || "";
-    document.getElementById("editStuCourse").value = s.course || "";
-    document.getElementById("editStuDept").value = s.department || "";
-    document.getElementById("editStuYear").value = s.academic_year || "";
-    document.getElementById("editStuDob").value = s.date_of_birth || "";
-    document.getElementById("editStuPhone").value = s.contact_number || "";
-    document.getElementById("editStuPhoto").value = "";
-    document.getElementById("editStudentModal").classList.add("open");
-  }
-
-  document.getElementById("adminEditStudentForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const id = document.getElementById("editStuId").value;
-    const sb = window.getSupabaseClient();
-    try {
-      const payload = {
-        full_name: document.getElementById("editStuName").value.trim(),
-        register_number: document.getElementById("editStuReg").value.trim().toUpperCase(),
-        college_name: document.getElementById("editStuCollege").value.trim(),
-        course: document.getElementById("editStuCourse").value.trim(),
-        department: document.getElementById("editStuDept").value.trim(),
-        academic_year: document.getElementById("editStuYear").value.trim(),
-        date_of_birth: document.getElementById("editStuDob").value || null,
-        contact_number: document.getElementById("editStuPhone").value.trim()
-      };
-
-      const photoFile = document.getElementById("editStuPhoto").files?.[0];
-      if (photoFile) {
-        if (!["image/jpeg", "image/png", "image/webp"].includes(photoFile.type)) {
-          throw new Error("Photo must be JPG, PNG, or WebP.");
-        }
-        if (photoFile.size > window.STUDENTID_CONFIG.MAX_PHOTO_BYTES) {
-          throw new Error("Photo must be 5 MB or smaller.");
-        }
-        const ext = photoFile.name.split(".").pop().toLowerCase() || "jpg";
-        const path = `${id}/avatar-${Date.now()}.${ext}`;
-        const { error: upErr } = await sb.storage.from("student-photos").upload(path, photoFile, { upsert: true, contentType: photoFile.type });
-        if (upErr) throw upErr;
-        const { data: pub } = sb.storage.from("student-photos").getPublicUrl(path);
-        payload.photo_url = pub.publicUrl;
-        payload.photo_path = path;
-      }
-
-      const { error } = await sb.rpc("admin_update_student_profile", {
-        p_student_id: id,
-        p_full_name: payload.full_name,
-        p_register_number: payload.register_number,
-        p_college_name: payload.college_name,
-        p_course: payload.course,
-        p_department: payload.department,
-        p_academic_year: payload.academic_year,
-        p_date_of_birth: payload.date_of_birth,
-        p_contact_number: payload.contact_number,
-        p_photo_url: payload.photo_url || null,
-        p_photo_path: payload.photo_path || null
-      });
-      if (error) throw error;
-      document.getElementById("editStudentModal").classList.remove("open");
-      window.showToast("Student profile updated!", "success");
-      await syncAllAdminData();
-    } catch (err) {
-      window.showToast(err.message, "error");
-    }
-  });
-
-  function openStudentQrModal(id) {
-    const s = state.students.find(x => x.id === id);
-    if (!s) return;
-    state.activeQrStudent = s;
-    const isActive = s.id_status === "active";
-    const verifyUrl = window.buildVerifyUrl(s.verification_token);
-    document.getElementById("adminQrModalBody").innerHTML = `
-      <div id="adminQrCapture" class="id-card-shell" style="max-width:100%;">
-        <div class="id-card-inner">
-          <div class="id-card-top">
-            <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" style="height:24px;" />
-            <span class="badge ${isActive ? "badge-success" : "badge-danger"}">${isActive ? "Active" : "Deactivated"}</span>
-          </div>
-          <div class="id-card-body">
-            <img src="${window.escapeHtml(s.photo_url || window.avatarFallback(s.full_name))}" crossorigin="anonymous" alt="" class="id-photo" />
-            <div>
-              <div style="font-size:1.1rem;font-weight:800;">${window.escapeHtml(s.full_name || "Unnamed")}</div>
-              <div style="font-family:'JetBrains Mono',monospace;font-size:0.84rem;color:var(--cyan);">REG: ${window.escapeHtml(s.register_number)}</div>
-              <div style="font-size:0.82rem;color:var(--text-secondary);">${window.escapeHtml(s.college_name || "—")}</div>
-            </div>
-          </div>
-          <div class="id-meta-grid">
-            <div class="id-field"><label>Course</label><span>${window.escapeHtml(s.course || "—")}</span></div>
-            <div class="id-field"><label>Department</label><span>${window.escapeHtml(s.department || "—")}</span></div>
-            <div class="id-field"><label>Year</label><span>${window.escapeHtml(s.academic_year || "—")}</span></div>
-            <div class="id-field"><label>Token</label><span style="font-family:'JetBrains Mono',monospace;font-size:0.74rem;">${window.escapeHtml(s.verification_token)}</span></div>
-          </div>
-          <div class="id-card-footer">
-            <div style="font-size:0.78rem;color:var(--text-secondary);">Scan to verify live ID status</div>
-            <div class="id-qr-box" id="adminModalQrCode"></div>
-          </div>
-        </div>
-      </div>
-    `;
-    if (window.QRCode) {
-      new QRCode(document.getElementById("adminModalQrCode"), {
-        text: verifyUrl, width: 84, height: 84, colorDark: "#0b1124", colorLight: "#ffffff"
-      });
-    }
-    document.getElementById("studentQrModal").classList.add("open");
-  }
-
-  document.getElementById("btnAdminDownloadStuPdf").addEventListener("click", async () => {
-    const s = state.activeQrStudent;
-    if (!s) return;
-    try {
-      const canvas = await html2canvas(document.getElementById("adminQrCapture"), { scale: 2.5, useCORS: true, backgroundColor: "#070b16" });
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-      pdf.setFillColor(7, 11, 22);
-      pdf.rect(0, 0, 210, 297, "F");
-      const w = 130;
-      const h = (canvas.height * w) / canvas.width;
-      pdf.addImage(canvas.toDataURL("image/png"), "PNG", (210 - w) / 2, 32, w, h);
-      pdf.save(`StudentID-${s.register_number}.pdf`);
-      window.showToast("Student QR card PDF exported.", "success");
-    } catch (err) {
-      window.showToast(err.message, "error");
-    }
-  });
-
-  async function toggleStudentIdStatus(studentId, nextStatus) {
-    try {
-      const sb = window.getSupabaseClient();
-      const { error } = await sb.rpc("admin_set_student_status", {
-        p_student_id: studentId,
-        p_status: nextStatus
-      });
-      if (error) throw error;
-      window.showToast(`Student ID marked as ${nextStatus}.`, "success");
-      await syncAllAdminData();
-    } catch (err) {
-      window.showToast(err.message, "error");
-    }
-  }
-
-  function openDeleteStudentModal(id) {
-    const s = state.students.find(x => x.id === id);
-    if (!s) return;
-    state.activeDeleteStudent = s;
-    document.getElementById("deleteStudentSummary").innerHTML = `Target account: <strong>${window.escapeHtml(s.full_name || s.email)}</strong> (<code>${window.escapeHtml(s.register_number)}</code>)`;
-    document.getElementById("confirmDeleteInput").value = "";
-    document.getElementById("deleteStudentModal").classList.add("open");
-  }
-
-  document.getElementById("btnConfirmPermanentDelete").addEventListener("click", async () => {
-    const s = state.activeDeleteStudent;
-    if (!s) return;
-    if (document.getElementById("confirmDeleteInput").value.trim() !== "DELETE") {
-      window.showToast("Please type DELETE exactly to confirm permanent deletion.", "warning");
-      return;
-    }
-    try {
-      const sb = window.getSupabaseClient();
-      const { data, error } = await sb.rpc("admin_delete_student_account", { p_student_id: s.id });
-      if (error) throw error;
-
-      // Remove associated stored files cleanly
-      if (data?.photo_path) {
-        await sb.storage.from("student-photos").remove([data.photo_path]);
-      }
-      if (Array.isArray(data?.document_paths) && data.document_paths.length) {
-        await sb.storage.from("student-documents").remove(data.document_paths);
-      }
-
-      document.getElementById("deleteStudentModal").classList.remove("open");
-      state.activeDeleteStudent = null;
-      window.showToast("Student account and associated files permanently deleted.", "success");
-      await syncAllAdminData();
-    } catch (err) {
-      window.showToast("Deletion failed: " + err.message, "error");
-    }
-  });
-
-  // ==================== D. STUDENT INVITATIONS ====================
-  document.getElementById("createInviteForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      const sb = window.getSupabaseClient();
-      const { error } = await sb.from("student_invitations").insert({
-        email: document.getElementById("invEmail").value.trim().toLowerCase(),
-        register_number: document.getElementById("invRegNo").value.trim().toUpperCase(),
-        college_name: document.getElementById("invCollege").value.trim(),
-        invited_by: state.user.id
-      });
-      if (error) throw error;
-      e.target.reset();
-      window.showToast("Student invitation created!", "success");
-      await syncAllAdminData();
-    } catch (err) {
-      window.showToast(err.message, "error");
-    }
-  });
-
-  function renderInvitationsTable() {
-    const q = (document.getElementById("invSearchInput").value || "").trim().toLowerCase();
-    const st = document.getElementById("invStatusFilter").value;
-    const rows = state.invitations.filter(i => {
-      if (st && i.status !== st) return false;
-      if (q && !`${i.email} ${i.register_number} ${i.college_name}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
-    const box = document.getElementById("adminInvitesTableBox");
-    if (!rows.length) {
-      box.innerHTML = `<div class="empty-state"><p>No invitations found.</p></div>`;
-      return;
-    }
-    box.innerHTML = `
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Email</th><th>Register No</th><th>College</th><th>Status</th><th>Action</th></tr></thead>
-          <tbody>
-            ${rows.map(i => `
-              <tr>
-                <td>${window.escapeHtml(i.email)}</td>
-                <td><code>${window.escapeHtml(i.register_number)}</code></td>
-                <td>${window.escapeHtml(i.college_name)}</td>
-                <td><span class="badge ${i.status === "claimed" ? "badge-success" : i.status === "revoked" ? "badge-danger" : "badge-warning"}">${window.escapeHtml(i.status)}</span></td>
-                <td>
-                  ${i.status === "pending"
-                    ? `<button type="button" class="btn btn-danger btn-sm" data-revoke-inv="${i.id}">Revoke</button>`
-                    : `<span style="font-size:0.78rem;color:var(--text-muted);">${window.escapeHtml(window.formatDate(i.claimed_at || i.created_at))}</span>`
-                  }
-                </td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
-    box.querySelectorAll("[data-revoke-inv]").forEach(btn => {
-      btn.addEventListener("click", async () => {
-        const sb = window.getSupabaseClient();
-        const { error } = await sb.from("student_invitations").update({ status: "revoked" }).eq("id", btn.dataset.revokeInv);
-        if (error) return window.showToast(error.message, "error");
-        window.showToast("Invitation revoked.", "info");
-        await syncAllAdminData();
-      });
-    });
-  }
-  ["invSearchInput", "invStatusFilter"].forEach(id => {
-    document.getElementById(id).addEventListener("input", renderInvitationsTable);
-    document.getElementById(id).addEventListener("change", renderInvitationsTable);
-  });
-
-  // ==================== E. REGISTRATION REQUESTS ====================
-  document.querySelectorAll("[data-reg-tab]").forEach(tab => {
-    tab.addEventListener("click", () => {
-      state.regTab = tab.dataset.regTab;
-      document.querySelectorAll("[data-reg-tab]").forEach(t => t.classList.remove("active"));
-      tab.classList.add("active");
-      renderRegistrationsTable();
-    });
-  });
-  document.getElementById("regSearchInput").addEventListener("input", renderRegistrationsTable);
-
-  function renderRegistrationsTable() {
-    const q = (document.getElementById("regSearchInput").value || "").trim().toLowerCase();
-    const rows = state.registrations.filter(r => {
-      if (state.regTab !== "all" && r.status !== state.regTab) return false;
-      if (q && !`${r.email} ${r.register_number} ${r.college_name}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
-    const box = document.getElementById("adminRegistrationsTableBox");
-    if (!rows.length) {
-      box.innerHTML = `<div class="empty-state"><p>No ${state.regTab} registration requests.</p></div>`;
-      return;
-    }
-    box.innerHTML = `
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th style="width:36px;"><input type="checkbox" id="chkAllRegs" aria-label="Select All" /></th>
-              <th>Email</th>
-              <th>Register No</th>
-              <th>College</th>
-              <th>Status</th>
-              <th>Submitted / Reviewed</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map(r => `
-              <tr>
-                <td><input type="checkbox" class="reg-row-chk" value="${r.id}" ${r.status !== "pending" ? "disabled" : ""} /></td>
-                <td><strong>${window.escapeHtml(r.email)}</strong></td>
-                <td><code>${window.escapeHtml(r.register_number)}</code></td>
-                <td>${window.escapeHtml(r.college_name || "—")}</td>
-                <td><span class="badge ${r.status === "approved" ? "badge-success" : r.status === "rejected" ? "badge-danger" : "badge-warning"}">${window.escapeHtml(r.status)}</span></td>
-                <td>
-                  <div>${window.escapeHtml(window.formatDateTime(r.created_at))}</div>
-                  ${r.reviewed_at ? `<div style="font-size:0.76rem;color:var(--text-muted);">Reviewed: ${window.escapeHtml(window.formatDateTime(r.reviewed_at))}</div>` : ""}
-                  ${r.admin_notes ? `<div style="font-size:0.76rem;color:var(--cyan);">Note: ${window.escapeHtml(r.admin_notes)}</div>` : ""}
-                </td>
-                <td>
-                  ${r.status === "pending"
-                    ? `<div style="display:flex;gap:6px;">
-                        <button type="button" class="btn btn-success btn-sm" data-reg-review="${r.id}" data-dec="approved">Approve</button>
-                        <button type="button" class="btn btn-danger btn-sm" data-reg-review="${r.id}" data-dec="rejected">Reject</button>
-                       </div>`
-                    : `<span style="font-size:0.8rem;color:var(--text-muted);">Decision Recorded</span>`
-                  }
-                </td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
-
-    const chkAll = document.getElementById("chkAllRegs");
-    if (chkAll) {
-      chkAll.addEventListener("change", () => {
-        box.querySelectorAll(".reg-row-chk:not(:disabled)").forEach(c => { c.checked = chkAll.checked; });
-      });
-    }
-    box.querySelectorAll("[data-reg-review]").forEach(btn => {
-      btn.addEventListener("click", () => reviewRegistrationSingle(btn.dataset.regReview, btn.dataset.dec));
-    });
-  }
-
-  async function reviewRegistrationSingle(reqId, decision) {
-    const notes = decision === "rejected" ? (prompt("Optional rejection reason/note:") || "") : "";
-    try {
-      const sb = window.getSupabaseClient();
-      const { error } = await sb.rpc("admin_review_student_registration_request", {
-        p_request_id: reqId,
-        p_decision: decision,
-        p_notes: notes
-      });
-      if (error) throw error;
-      window.showToast(`Registration request ${decision}.`, "success");
-      await syncAllAdminData();
-    } catch (err) {
-      window.showToast(err.message, "error");
-    }
-  }
-
-  async function reviewRegistrationBulk(decision) {
-    const ids = [...document.querySelectorAll(".reg-row-chk:checked")].map(c => c.value);
-    if (!ids.length) {
-      window.showToast("Select at least one pending registration request first.", "warning");
-      return;
-    }
-    const sb = window.getSupabaseClient();
-    let ok = 0;
-    for (const id of ids) {
-      const { error } = await sb.rpc("admin_review_student_registration_request", {
-        p_request_id: id,
-        p_decision: decision,
-        p_notes: `Bulk ${decision}`
-      });
-      if (!error) ok++;
-    }
-    window.showToast(`Processed ${ok} of ${ids.length} requests (${decision}).`, "success");
-    await syncAllAdminData();
-  }
-
-  document.getElementById("btnBulkApproveReg").addEventListener("click", () => reviewRegistrationBulk("approved"));
-  document.getElementById("btnBulkRejectReg").addEventListener("click", () => reviewRegistrationBulk("rejected"));
-
-  // ==================== F. PROFILE CORRECTION REQUESTS ====================
-  document.querySelectorAll("[data-pr-tab]").forEach(tab => {
-    tab.addEventListener("click", () => {
-      state.profReqTab = tab.dataset.prTab;
-      document.querySelectorAll("[data-pr-tab]").forEach(t => t.classList.remove("active"));
-      tab.classList.add("active");
-      renderProfileRequests();
-    });
-  });
-
-  function renderProfileRequests() {
-    const stuMap = getStudentMap();
-    const rows = state.profileRequests.filter(r => state.profReqTab === "all" || r.status === state.profReqTab);
-    const box = document.getElementById("adminProfileReqsBox");
-    if (!rows.length) {
-      box.innerHTML = `<div class="empty-state"><p>No ${state.profReqTab} profile correction requests.</p></div>`;
-      return;
-    }
-    box.innerHTML = `<div class="timeline">${rows.map(r => {
-      const s = stuMap[r.student_id] || {};
-      const isInitialProfile = r.requested_changes?.__initial_profile === true;
-      const changes = Object.entries(r.requested_changes || {})
-        .filter(([k]) => !k.startsWith("__") && k !== "photo_path")
-        .map(([k, v]) => {
-          const label = ({
-            full_name: "Full name",
-            college_name: "College / institution",
-            course: "Course",
-            department: "Department",
-            academic_year: "Academic year",
-            date_of_birth: "Date of birth",
-            contact_number: "Contact number",
-            photo_url: "Student photograph"
-          })[k] || k;
-          const value = k === "photo_url"
-            ? (v ? `<a href="${window.escapeHtml(v)}" target="_blank" rel="noopener">View uploaded photo</a>` : "Not supplied")
-            : window.escapeHtml(v);
-          return `<div><code>${window.escapeHtml(label)}</code>: <span style="color:var(--text-muted);">${window.escapeHtml(s[k] || "—")}</span> → <strong style="color:var(--emerald);">${value}</strong></div>`;
-        }).join("");
-      return `
-        <div class="timeline-item" style="flex-direction:column;gap:8px;">
-          <div style="display:flex;justify-content:space-between;width:100%;flex-wrap:wrap;gap:8px;">
-            <div><strong>${window.escapeHtml(s.full_name || s.email || "Student")}</strong> <code>${window.escapeHtml(s.register_number || "")}</code>${isInitialProfile ? '<span class="badge badge-info" style="margin-left:8px;">Initial profile submission</span>' : ""}</div>
-            <span class="badge ${r.status === "approved" ? "badge-success" : r.status === "rejected" ? "badge-danger" : "badge-warning"}">${window.escapeHtml(r.status)}</span>
-          </div>
-          <div style="font-size:0.86rem;">${changes}</div>
-          <div style="font-size:0.84rem;color:var(--text-secondary);"><strong>Reason:</strong> ${window.escapeHtml(r.reason)}</div>
-          ${r.admin_notes ? `<div style="font-size:0.82rem;color:var(--cyan);"><strong>Admin Note:</strong> ${window.escapeHtml(r.admin_notes)}</div>` : ""}
-          ${r.status === "pending" ? `
-            <div style="display:flex;gap:8px;flex-wrap:wrap;width:100%;align-items:center;margin-top:4px;">
-              <input type="text" class="form-input" style="max-width:320px;padding:7px 10px;" placeholder="Optional admin note..." id="prNote-${r.id}" />
-              <button type="button" class="btn btn-success btn-sm" data-pr-action="${r.id}" data-dec="approved">Approve & Apply</button>
-              <button type="button" class="btn btn-danger btn-sm" data-pr-action="${r.id}" data-dec="rejected">Reject</button>
-            </div>
-          ` : `<div style="font-size:0.76rem;color:var(--text-muted);">Reviewed ${window.escapeHtml(window.formatDateTime(r.reviewed_at))}</div>`}
-        </div>
-      `;
-    }).join("")}</div>`;
-
-    box.querySelectorAll("[data-pr-action]").forEach(btn => {
-      btn.addEventListener("click", async () => {
-        const id = btn.dataset.prAction;
-        const dec = btn.dataset.dec;
-        const notes = document.getElementById("prNote-" + id)?.value.trim() || "";
-        const sb = window.getSupabaseClient();
-        const { error } = await sb.rpc("admin_review_profile_update_request", {
-          p_request_id: id,
-          p_decision: dec,
-          p_notes: notes
-        });
-        if (error) return window.showToast(error.message, "error");
-        window.showToast(`Profile request ${dec}.`, "success");
-        await syncAllAdminData();
-      });
-    });
-  }
-
-  // ==================== G. DIGITAL ID STATUS MANAGEMENT ====================
-  function renderIdStatusRequests() {
-    const stuMap = getStudentMap();
-    const box = document.getElementById("adminIdStatusReqsBox");
-    if (!state.idStatusRequests.length) {
-      box.innerHTML = `<div class="empty-state"><p>No student ID activation/status requests submitted yet. You can also toggle any student's ID status directly from the Students section.</p></div>`;
-      return;
-    }
-    box.innerHTML = `
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Student</th><th>Current ID</th><th>Requested</th><th>Reason</th><th>Request Status</th><th>Actions</th></tr></thead>
-          <tbody>
-            ${state.idStatusRequests.map(r => {
-              const s = stuMap[r.student_id] || {};
-              return `
-                <tr>
-                  <td><strong>${window.escapeHtml(s.full_name || s.email || "—")}</strong><div style="font-size:0.76rem;color:var(--text-secondary);">${window.escapeHtml(s.register_number || "")}</div></td>
-                  <td><span class="badge ${s.id_status === "active" ? "badge-success" : "badge-danger"}">${window.escapeHtml(s.id_status || "—")}</span></td>
-                  <td><span class="badge badge-info">${window.escapeHtml(r.requested_status)}</span></td>
-                  <td>${window.escapeHtml(r.reason)}</td>
-                  <td><span class="badge ${r.status === "approved" ? "badge-success" : r.status === "rejected" ? "badge-danger" : "badge-warning"}">${window.escapeHtml(r.status)}</span></td>
-                  <td>
-                    ${r.status === "pending" ? `
-                      <div style="display:flex;gap:6px;">
-                        <button type="button" class="btn btn-success btn-sm" data-idreq-app="${r.id}" data-sid="${r.student_id}" data-target="${r.requested_status}">Approve</button>
-                        <button type="button" class="btn btn-danger btn-sm" data-idreq-rej="${r.id}" data-sid="${r.student_id}">Reject</button>
-                      </div>
-                    ` : `<span style="font-size:0.78rem;color:var(--text-muted);">${window.escapeHtml(window.formatDateTime(r.reviewed_at))}</span>`}
-                  </td>
-                </tr>
-              `;
-            }).join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
-
-    box.querySelectorAll("[data-idreq-app]").forEach(btn => {
-      btn.addEventListener("click", async () => {
-        const sb = window.getSupabaseClient();
-        const { error } = await sb.rpc("admin_set_student_id_status", {
-          p_student_id: btn.dataset.sid,
-          p_new_status: btn.dataset.target,
-          p_request_id: btn.dataset.idreqApp,
-          p_request_decision: "approved",
-          p_notes: "Approved by administrator"
-        });
-        if (error) return window.showToast(error.message, "error");
-        window.showToast("Request approved and ID status updated.", "success");
-        await syncAllAdminData();
-      });
-    });
-
-    box.querySelectorAll("[data-idreq-rej]").forEach(btn => {
-      btn.addEventListener("click", async () => {
-        const sb = window.getSupabaseClient();
-        // Rejecting preserves current student ID status without modification!
-        const { error } = await sb.rpc("admin_set_student_id_status", {
-          p_student_id: btn.dataset.sid,
-          p_new_status: null,
-          p_request_id: btn.dataset.idreqRej,
-          p_request_decision: "rejected",
-          p_notes: "Rejected by administrator (current ID status preserved)"
-        });
-        if (error) return window.showToast(error.message, "error");
-        window.showToast("Request rejected; student's current ID status was preserved.", "info");
-        await syncAllAdminData();
-      });
-    });
-  }
-
-  // ==================== H. COLLEGE DIRECTORY ====================
-  function computeCollegeSummaries() {
-    const groups = {};
-    for (const s of state.students) {
-      const raw = (s.college_name || "Unspecified").trim();
-      const key = raw.toLowerCase();
-      if (!groups[key]) {
-        groups[key] = { name: raw, total: 0, active: 0, completed: 0, depts: new Set() };
-      }
-      groups[key].total++;
-      if (s.id_status === "active") groups[key].active++;
-      if (s.profile_completed) groups[key].completed++;
-      if (s.department) groups[key].depts.add(s.department.trim());
-    }
-    return Object.values(groups).sort((a, b) => b.total - a.total);
-  }
-
-  function renderCollegeDirectory() {
-    const list = computeCollegeSummaries();
-    const box = document.getElementById("adminCollegesBox");
-    if (!list.length) {
-      box.innerHTML = `<div class="empty-state"><p>No colleges populated yet. Colleges appear automatically from student profiles.</p></div>`;
-      return;
-    }
-    box.innerHTML = `
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>College Name</th><th>Total Students</th><th>Completed Profiles</th><th>Active IDs</th><th>Departments</th></tr></thead>
-          <tbody>
-            ${list.map(c => `
-              <tr>
-                <td><strong>${window.escapeHtml(c.name)}</strong></td>
-                <td>${c.total}</td>
-                <td>${c.completed}</td>
-                <td><span class="badge badge-success">${c.active} Active</span></td>
-                <td>${window.escapeHtml([...c.depts].join(", ") || "—")}</td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
-  }
-
-  // ==================== I. ATTENDANCE MANAGEMENT ====================
-  document.getElementById("individualAttendanceForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      const sb = window.getSupabaseClient();
-      const { error } = await sb.from("attendance_records").upsert({
-        student_id: document.getElementById("indAttStudent").value,
-        attendance_date: document.getElementById("indAttDate").value,
-        subject: document.getElementById("indAttSubject").value.trim() || "General",
-        status: document.getElementById("indAttStatus").value,
-        remarks: document.getElementById("indAttRemarks").value.trim(),
-        marked_by: state.user.id
-      }, { onConflict: "student_id,attendance_date,subject" });
-      if (error) throw error;
-      window.showToast("Attendance saved!", "success");
-      await syncAllAdminData();
-    } catch (err) {
-      window.showToast(err.message, "error");
-    }
-  });
-
-  document.getElementById("btnLoadBulkRoster").addEventListener("click", () => {
-    const col = document.getElementById("bulkAttCollege").value;
-    const dept = document.getElementById("bulkAttDept").value;
-    state.bulkRoster = state.students.filter(s => {
-      if (s.account_status !== "approved") return false;
-      if (col && (s.college_name || "").trim() !== col) return false;
-      if (dept && (s.department || "").trim() !== dept) return false;
-      return true;
-    });
-    const box = document.getElementById("bulkAttendanceRosterBox");
-    const saveBtn = document.getElementById("btnSaveBulkAttendance");
-    if (!state.bulkRoster.length) {
-      box.innerHTML = `<div class="empty-state" style="padding:14px;"><p>No approved students match these filters.</p></div>`;
-      saveBtn.classList.add("hidden");
-      return;
-    }
-    saveBtn.classList.remove("hidden");
-    box.innerHTML = `
-      <div class="table-wrap" style="max-height:260px;overflow-y:auto;">
-        <table style="min-width:420px;">
-          <thead><tr><th>Student</th><th>Reg No</th><th>Status</th></tr></thead>
-          <tbody>
-            ${state.bulkRoster.map(s => `
-              <tr>
-                <td>${window.escapeHtml(s.full_name || s.email)}</td>
-                <td><code>${window.escapeHtml(s.register_number)}</code></td>
-                <td>
-                  <select class="form-select bulk-att-status" data-sid="${s.id}" style="padding:5px 8px;">
-                    <option value="present" selected>Present</option>
-                    <option value="absent">Absent</option>
-                    <option value="late">Late</option>
-                  </select>
-                </td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
-  });
-
-  document.getElementById("btnSaveBulkAttendance").addEventListener("click", async () => {
-    const dateVal = document.getElementById("bulkAttDate").value;
-    const subjectVal = document.getElementById("bulkAttSubject").value.trim() || "General";
-    if (!dateVal) return window.showToast("Choose a date for bulk attendance.", "warning");
-    const rows = [...document.querySelectorAll(".bulk-att-status")].map(sel => ({
-      student_id: sel.dataset.sid,
-      attendance_date: dateVal,
-      subject: subjectVal,
-      status: sel.value,
-      marked_by: state.user.id
-    }));
-    if (!rows.length) return;
-    try {
-      const sb = window.getSupabaseClient();
-      const { error } = await sb.from("attendance_records").upsert(rows, {
-        onConflict: "student_id,attendance_date,subject"
-      });
-      if (error) throw error;
-      window.showToast(`Saved bulk attendance for ${rows.length} students!`, "success");
-      await syncAllAdminData();
-    } catch (err) {
-      window.showToast(err.message, "error");
-    }
-  });
-
-  function getFilteredAttendance() {
-    const stuMap = getStudentMap();
-    const q = (document.getElementById("attHistSearch").value || "").trim().toLowerCase();
-    const col = document.getElementById("attHistCollege").value;
-    const dept = document.getElementById("attHistDept").value;
-    const dt = document.getElementById("attHistDate").value;
-    const st = document.getElementById("attHistStatus").value;
-    return state.attendance.filter(a => {
-      const s = stuMap[a.student_id] || {};
-      if (col && (s.college_name || "").trim() !== col) return false;
-      if (dept && (s.department || "").trim() !== dept) return false;
-      if (dt && a.attendance_date !== dt) return false;
-      if (st && a.status !== st) return false;
-      if (q && !`${s.full_name || ""} ${s.register_number || ""} ${a.subject || ""}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }
-
-  function renderAttendanceHistory() {
-    const stuMap = getStudentMap();
-    const rows = getFilteredAttendance();
-    const box = document.getElementById("adminAttendanceHistoryBox");
-    if (!rows.length) {
-      box.innerHTML = `<div class="empty-state"><p>No attendance records match the current filters.</p></div>`;
-      return;
-    }
-    box.innerHTML = `
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Date</th><th>Student</th><th>Register No</th><th>Subject</th><th>Status</th><th>Remarks</th></tr></thead>
-          <tbody>
-            ${rows.slice(0, 200).map(a => {
-              const s = stuMap[a.student_id] || {};
-              return `
-                <tr>
-                  <td>${window.escapeHtml(window.formatDate(a.attendance_date))}</td>
-                  <td>${window.escapeHtml(s.full_name || s.email || "—")}</td>
-                  <td><code>${window.escapeHtml(s.register_number || "—")}</code></td>
-                  <td>${window.escapeHtml(a.subject)}</td>
-                  <td><span class="badge ${a.status === "present" ? "badge-success" : a.status === "late" ? "badge-warning" : "badge-danger"}">${window.escapeHtml(a.status)}</span></td>
-                  <td>${window.escapeHtml(a.remarks || "—")}</td>
-                </tr>
-              `;
-            }).join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
-  }
-
-  ["attHistSearch", "attHistCollege", "attHistDept", "attHistDate", "attHistStatus"].forEach(id => {
-    document.getElementById(id).addEventListener("input", renderAttendanceHistory);
-    document.getElementById(id).addEventListener("change", renderAttendanceHistory);
-  });
-
-  // ==================== J. CERTIFICATE & DOCUMENT MANAGEMENT ====================
-  document.getElementById("docDeliveryType").addEventListener("change", (e) => {
-    const mode = e.target.value;
-    document.getElementById("docModeUpload").classList.toggle("hidden", mode !== "uploaded_pdf");
-    document.getElementById("docModeGenerated").classList.toggle("hidden", mode !== "generated_pdf");
-    document.getElementById("docModeExternal").classList.toggle("hidden", mode !== "external_url");
-  });
-
-  document.getElementById("issueDocumentForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const btn = document.getElementById("btnIssueDocument");
-    btn.disabled = true;
-    btn.textContent = "Issuing Document...";
-    try {
-      const sb = window.getSupabaseClient();
-      const studentId = document.getElementById("docStudentSelect").value;
-      const title = document.getElementById("docTitle").value.trim();
-      const issueDate = document.getElementById("docIssueDate").value;
-      const deliveryType = document.getElementById("docDeliveryType").value;
-      if (!studentId) throw new Error("Select a student.");
-
-      let externalUrl = "";
-      let storagePath = "";
-      let fileSize = 0;
-
-      if (deliveryType === "external_url") {
-        externalUrl = document.getElementById("docExternalUrl").value.trim();
-        if (!window.validateHttpsUrl(externalUrl)) {
-          throw new Error("External document URL must be a valid HTTPS link.");
-        }
-      } else if (deliveryType === "uploaded_pdf") {
-        const file = document.getElementById("docPdfFile").files?.[0];
-        if (!file) throw new Error("Please attach a PDF file.");
-        if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-          throw new Error("Only PDF files are permitted in student-documents.");
-        }
-        if (file.size > window.STUDENTID_CONFIG.MAX_DOCUMENT_BYTES) {
-          throw new Error("PDF exceeds the 10 MB maximum file size.");
-        }
-        storagePath = `${studentId}/doc-${Date.now()}.pdf`;
-        fileSize = file.size;
-        const { error: upErr } = await sb.storage.from("student-documents").upload(storagePath, file, {
-          contentType: "application/pdf",
-          upsert: false
-        });
-        if (upErr) throw upErr;
-      } else if (deliveryType === "generated_pdf") {
-        const stu = state.students.find(s => s.id === studentId);
-        const desc = document.getElementById("docGenDescription").value.trim() ||
-          "This certifies that the student named below is officially registered under the StudentID system.";
-        const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-        pdf.setFillColor(12, 19, 39);
-        pdf.rect(0, 0, 297, 210, "F");
-        pdf.setDrawColor(99, 102, 241);
-        pdf.setLineWidth(1.5);
-        pdf.rect(12, 12, 273, 186);
-        pdf.setTextColor(56, 189, 248);
-        pdf.setFontSize(14);
-        pdf.text("STUDENTID OFFICIAL CERTIFICATE", 148.5, 36, { align: "center" });
-        pdf.setTextColor(248, 250, 252);
-        pdf.setFontSize(26);
-        pdf.text(title, 148.5, 58, { align: "center" });
-        pdf.setFontSize(13);
-        pdf.setTextColor(203, 213, 225);
-        pdf.text(`Awarded / Issued To: ${stu?.full_name || stu?.email || "Student"}`, 148.5, 84, { align: "center" });
-        pdf.text(`Register Number: ${stu?.register_number || "—"}  |  College: ${stu?.college_name || "—"}`, 148.5, 96, { align: "center" });
-        pdf.setFontSize(11);
-        const lines = pdf.splitTextToSize(desc, 220);
-        pdf.text(lines, 148.5, 118, { align: "center" });
-        pdf.setFontSize(10);
-        pdf.setTextColor(148, 163, 184);
-        pdf.text(`Issue Date: ${issueDate}  |  Verification Token: ${stu?.verification_token || "—"}`, 148.5, 174, { align: "center" });
-
-        const pdfBlob = pdf.output("blob");
-        storagePath = `${studentId}/cert-${Date.now()}.pdf`;
-        fileSize = pdfBlob.size;
-        const { error: upErr } = await sb.storage.from("student-documents").upload(storagePath, pdfBlob, {
-          contentType: "application/pdf",
-          upsert: false
-        });
-        if (upErr) throw upErr;
-      }
-
-      const { error } = await sb.from("student_documents").insert({
-        student_id: studentId,
-        title,
-        delivery_type: deliveryType,
-        external_url: externalUrl,
-        storage_path: storagePath,
-        file_size_bytes: fileSize,
-        issue_date: issueDate,
-        issued_by: state.user.id
-      });
-      if (error) throw error;
-
-      e.target.reset();
-      document.getElementById("docIssueDate").value = todayIso;
-      window.showToast("Document issued to student!", "success");
-      await syncAllAdminData();
-    } catch (err) {
-      window.showToast(err.message, "error");
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Issue Document";
-    }
-  });
-
-  function renderDocumentsList() {
-    const stuMap = getStudentMap();
-    const box = document.getElementById("adminDocumentsListBox");
-    if (!state.documents.length) {
-      box.innerHTML = `<div class="empty-state"><p>No certificates or documents issued yet.</p></div>`;
-      return;
-    }
-    box.innerHTML = `
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Title</th><th>Student</th><th>Method</th><th>Date</th><th>Actions</th></tr></thead>
-          <tbody>
-            ${state.documents.map(d => {
-              const s = stuMap[d.student_id] || {};
-              return `
-                <tr>
-                  <td><strong>${window.escapeHtml(d.title)}</strong></td>
-                  <td>${window.escapeHtml(s.full_name || s.register_number || "—")}</td>
-                  <td><span class="badge badge-info">${window.escapeHtml(d.delivery_type.replace("_", " "))}</span></td>
-                  <td>${window.escapeHtml(window.formatDate(d.issue_date))}</td>
-                  <td>
-                    <div style="display:flex;gap:6px;">
-                      ${d.delivery_type === "external_url"
-                        ? `<a href="${window.escapeHtml(d.external_url)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Open</a>`
-                        : `<button type="button" class="btn btn-secondary btn-sm" data-doc-preview="${window.escapeHtml(d.storage_path)}">Preview</button>`
-                      }
-                      <button type="button" class="btn btn-danger btn-sm" data-doc-del="${d.id}" data-path="${window.escapeHtml(d.storage_path || "")}">Delete</button>
-                    </div>
-                  </td>
-                </tr>
-              `;
-            }).join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
-
-    box.querySelectorAll("[data-doc-preview]").forEach(btn => {
-      btn.addEventListener("click", async () => {
-        const sb = window.getSupabaseClient();
-        const { data, error } = await sb.storage.from("student-documents").createSignedUrl(btn.dataset.docPreview, 60);
-        if (error) return window.showToast(error.message, "error");
-        window.open(data.signedUrl, "_blank", "noopener");
-      });
-    });
-
-    box.querySelectorAll("[data-doc-del]").forEach(btn => {
-      btn.addEventListener("click", async () => {
-        if (!confirm("Delete this issued document?")) return;
-        const sb = window.getSupabaseClient();
-        if (btn.dataset.path) {
-          await sb.storage.from("student-documents").remove([btn.dataset.path]);
-        }
-        const { error } = await sb.from("student_documents").delete().eq("id", btn.dataset.docDel);
-        if (error) return window.showToast(error.message, "error");
-        window.showToast("Document removed.", "info");
-        await syncAllAdminData();
-      });
-    });
-  }
-
-  // ==================== K. ANNOUNCEMENTS ====================
-  document.getElementById("annAudience").addEventListener("change", (e) => {
-    document.getElementById("annDeptWrap").classList.toggle("hidden", e.target.value !== "department");
-    document.getElementById("annStudentWrap").classList.toggle("hidden", e.target.value !== "student");
-  });
-
-  document.getElementById("btnCancelAnnEdit").addEventListener("click", () => {
-    document.getElementById("announcementForm").reset();
-    document.getElementById("annEditId").value = "";
-    document.getElementById("annFormHeading").textContent = "Create Announcement";
-    document.getElementById("btnCancelAnnEdit").classList.add("hidden");
-    document.getElementById("annDeptWrap").classList.add("hidden");
-    document.getElementById("annStudentWrap").classList.add("hidden");
-  });
-
-  document.getElementById("announcementForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const sb = window.getSupabaseClient();
-    const editId = document.getElementById("annEditId").value;
-    const audience = document.getElementById("annAudience").value;
-    const isPublished = document.getElementById("annPublished").checked;
-    const payload = {
-      title: document.getElementById("annTitle").value.trim(),
-      content: document.getElementById("annContent").value.trim(),
-      audience_type: audience,
-      target_department: audience === "department" ? document.getElementById("annTargetDept").value.trim() : "",
-      target_student_id: audience === "student" ? (document.getElementById("annTargetStudent").value || null) : null,
-      is_published: isPublished,
-      published_at: isPublished ? new Date().toISOString() : null,
-      created_by: state.user.id
-    };
-    try {
-      const res = editId
-        ? await sb.from("announcements").update(payload).eq("id", editId)
-        : await sb.from("announcements").insert(payload);
-      if (res.error) throw res.error;
-      document.getElementById("btnCancelAnnEdit").click();
-      window.showToast(editId ? "Announcement updated!" : "Announcement saved!", "success");
-      await syncAllAdminData();
-    } catch (err) {
-      window.showToast(err.message, "error");
-    }
-  });
-
-  function renderAnnouncementsList() {
-    const box = document.getElementById("adminAnnouncementsListBox");
-    if (!state.announcements.length) {
-      box.innerHTML = `<div class="empty-state"><p>No announcements created yet.</p></div>`;
-      return;
-    }
-    box.innerHTML = `<div class="timeline">${state.announcements.map(a => `
-      <div class="timeline-item" style="flex-direction:column;gap:8px;">
-        <div style="display:flex;justify-content:space-between;width:100%;flex-wrap:wrap;gap:8px;">
-          <strong>${window.escapeHtml(a.title)}</strong>
-          <div style="display:flex;gap:6px;">
-            <span class="badge ${a.is_published ? "badge-success" : "badge-neutral"}">${a.is_published ? "Published" : "Draft"}</span>
-            <span class="badge badge-indigo">${window.escapeHtml(a.audience_type)}</span>
-          </div>
-        </div>
-        <p style="margin:0;font-size:0.88rem;color:var(--text-secondary);white-space:pre-wrap;">${window.escapeHtml(a.content)}</p>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-ghost btn-sm" data-ann-edit="${a.id}">Edit</button>
-          <button type="button" class="btn btn-secondary btn-sm" data-ann-pub="${a.id}" data-pub="${a.is_published ? "0" : "1"}">${a.is_published ? "Unpublish" : "Publish"}</button>
-          <button type="button" class="btn btn-danger btn-sm" data-ann-del="${a.id}">Delete</button>
-        </div>
-      </div>
-    `).join("")}</div>`;
-
-    box.querySelectorAll("[data-ann-edit]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const a = state.announcements.find(x => x.id === btn.dataset.annEdit);
-        if (!a) return;
-        document.getElementById("annEditId").value = a.id;
-        document.getElementById("annTitle").value = a.title;
-        document.getElementById("annContent").value = a.content;
-        document.getElementById("annAudience").value = a.audience_type;
-        document.getElementById("annAudience").dispatchEvent(new Event("change"));
-        document.getElementById("annTargetDept").value = a.target_department || "";
-        if (a.target_student_id) document.getElementById("annTargetStudent").value = a.target_student_id;
-        document.getElementById("annPublished").checked = a.is_published;
-        document.getElementById("annFormHeading").textContent = "Edit Announcement";
-        document.getElementById("btnCancelAnnEdit").classList.remove("hidden");
-      });
-    });
-
-    box.querySelectorAll("[data-ann-pub]").forEach(btn => {
-      btn.addEventListener("click", async () => {
-        const nextPub = btn.dataset.pub === "1";
-        const sb = window.getSupabaseClient();
-        const { error } = await sb.from("announcements").update({
-          is_published: nextPub,
-          published_at: nextPub ? new Date().toISOString() : null
-        }).eq("id", btn.dataset.annPub);
-        if (error) return window.showToast(error.message, "error");
-        window.showToast(nextPub ? "Announcement published." : "Announcement unpublished.", "info");
-        await syncAllAdminData();
-      });
-    });
-
-    box.querySelectorAll("[data-ann-del]").forEach(btn => {
-      btn.addEventListener("click", async () => {
-        if (!confirm("Delete this announcement?")) return;
-        const sb = window.getSupabaseClient();
-        const { error } = await sb.from("announcements").delete().eq("id", btn.dataset.annDel);
-        if (error) return window.showToast(error.message, "error");
-        window.showToast("Announcement deleted.", "info");
-        await syncAllAdminData();
-      });
-    });
-  }
-
-  // ==================== L. SUPPORT TICKETS ====================
-  document.getElementById("ticketStatusFilter").addEventListener("change", renderTicketsList);
-
-  function renderTicketsList() {
-    const stuMap = getStudentMap();
-    const st = document.getElementById("ticketStatusFilter").value;
-    const rows = state.tickets.filter(t => !st || t.status === st);
-    const box = document.getElementById("adminTicketsListBox");
-    if (!rows.length) {
-      box.innerHTML = `<div class="empty-state"><p>No support tickets found.</p></div>`;
-      return;
-    }
-    box.innerHTML = `<div class="timeline">${rows.map(t => {
-      const s = stuMap[t.student_id] || {};
-      return `
-        <div class="timeline-item" style="flex-direction:column;gap:8px;">
-          <div style="display:flex;justify-content:space-between;width:100%;flex-wrap:wrap;gap:8px;">
-            <div>
-              <strong>${window.escapeHtml(t.subject)}</strong>
-              <span style="font-size:0.8rem;color:var(--text-secondary);"> • ${window.escapeHtml(s.full_name || s.email || "Student")} (${window.escapeHtml(s.register_number || "—")})</span>
-            </div>
-            <span class="badge ${t.status === "resolved" || t.status === "closed" ? "badge-success" : t.status === "in_progress" ? "badge-info" : "badge-warning"}">${window.escapeHtml(t.status.replace("_", " "))}</span>
-          </div>
-          <p style="margin:0;font-size:0.88rem;color:var(--text-secondary);white-space:pre-wrap;">${window.escapeHtml(t.message)}</p>
-          ${t.admin_reply ? `<div class="alert alert-success" style="margin:2px 0;padding:8px 10px;font-size:0.84rem;"><strong>Reply:</strong> ${window.escapeHtml(t.admin_reply)}</div>` : ""}
-          <div><button type="button" class="btn btn-secondary btn-sm" data-tkt-reply="${t.id}">Reply / Update Status</button></div>
-        </div>
-      `;
-    }).join("")}</div>`;
-
-    box.querySelectorAll("[data-tkt-reply]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const t = state.tickets.find(x => x.id === btn.dataset.tktReply);
-        if (!t) return;
-        document.getElementById("replyTicketId").value = t.id;
-        document.getElementById("replyTicketStatus").value = t.status;
-        document.getElementById("replyTicketText").value = t.admin_reply || "";
-        document.getElementById("replyTicketMeta").innerHTML = `<strong>${window.escapeHtml(t.subject)}</strong><br/>${window.escapeHtml(t.message)}`;
-        document.getElementById("replyTicketModal").classList.add("open");
-      });
-    });
-  }
-
-  document.getElementById("adminReplyTicketForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const sb = window.getSupabaseClient();
-    const { error } = await sb.from("support_tickets").update({
-      status: document.getElementById("replyTicketStatus").value,
-      admin_reply: document.getElementById("replyTicketText").value.trim(),
-      updated_at: new Date().toISOString()
-    }).eq("id", document.getElementById("replyTicketId").value);
-    if (error) return window.showToast(error.message, "error");
-    document.getElementById("replyTicketModal").classList.remove("open");
-    window.showToast("Ticket updated!", "success");
-    await syncAllAdminData();
-  });
-
-  // ==================== M. REPORTS & EXPORTS ====================
-  function runExport(dataset) {
-    const stuMap = getStudentMap();
-    if (dataset === "students") {
-      window.downloadCsv("studentid-students.csv",
-        ["Full Name", "Register Number", "Email", "College", "Course", "Department", "Academic Year", "Account Status", "ID Status", "Verification Token"],
-        state.students.map(s => [s.full_name, s.register_number, s.email, s.college_name, s.course, s.department, s.academic_year, s.account_status, s.id_status, s.verification_token])
-      );
-    } else if (dataset === "invitations") {
-      window.downloadCsv("studentid-invitations.csv",
-        ["Email", "Register Number", "College", "Status", "Created At", "Claimed At"],
-        state.invitations.map(i => [i.email, i.register_number, i.college_name, i.status, i.created_at, i.claimed_at || ""])
-      );
-    } else if (dataset === "profile_requests") {
-      window.downloadCsv("studentid-profile-requests.csv",
-        ["Student", "Register No", "Requested Changes", "Reason", "Status", "Admin Notes", "Created At"],
-        state.profileRequests.map(r => {
-          const s = stuMap[r.student_id] || {};
-          return [s.full_name || s.email || "", s.register_number || "", JSON.stringify(r.requested_changes), r.reason, r.status, r.admin_notes || "", r.created_at];
-        })
-      );
-    } else if (dataset === "colleges") {
-      window.downloadCsv("studentid-college-summaries.csv",
-        ["College Name", "Total Students", "Completed Profiles", "Active IDs", "Departments"],
-        computeCollegeSummaries().map(c => [c.name, c.total, c.completed, c.active, [...c.depts].join("; ")])
-      );
-    } else if (dataset === "attendance") {
-      const list = getFilteredAttendance();
-      window.downloadCsv("studentid-attendance.csv",
-        ["Date", "Student", "Register No", "College", "Department", "Subject", "Status", "Remarks"],
-        list.map(a => {
-          const s = stuMap[a.student_id] || {};
-          return [a.attendance_date, s.full_name || s.email || "", s.register_number || "", s.college_name || "", s.department || "", a.subject, a.status, a.remarks || ""];
-        })
-      );
-    }
-    window.showToast(`Exported ${dataset} CSV.`, "success");
-  }
-
-  document.getElementById("btnExportStudentsCsv").addEventListener("click", () => runExport("students"));
-  document.getElementById("btnExportInvitesCsv").addEventListener("click", () => runExport("invitations"));
-  document.getElementById("btnExportProfReqsCsv").addEventListener("click", () => runExport("profile_requests"));
-  document.getElementById("btnExportCollegesCsv").addEventListener("click", () => runExport("colleges"));
-  document.getElementById("btnExportAttendanceCsv").addEventListener("click", () => runExport("attendance"));
-  document.querySelectorAll("[data-report-export]").forEach(btn => {
-    btn.addEventListener("click", () => runExport(btn.dataset.reportExport));
-  });
-
-  // ==================== N. ACTIVITY TIMELINE ====================
-  function renderTimeline() {
-    const stuMap = getStudentMap();
-    const events = [];
-    for (const r of state.registrations) {
-      events.push({ time: r.created_at, label: `Registration submitted by ${r.email} (${r.register_number})`, badge: r.status });
-      if (r.reviewed_at) {
-        events.push({ time: r.reviewed_at, label: `Registration ${r.status} for ${r.register_number}`, badge: r.status });
-      }
-    }
-    for (const pr of state.profileRequests) {
-      const s = stuMap[pr.student_id] || {};
-      events.push({ time: pr.created_at, label: `Profile correction requested by ${s.register_number || "student"}`, badge: pr.status });
-      if (pr.reviewed_at) {
-        events.push({ time: pr.reviewed_at, label: `Profile correction ${pr.status} for ${s.register_number || "student"}`, badge: pr.status });
-      }
-    }
-    for (const ir of state.idStatusRequests) {
-      const s = stuMap[ir.student_id] || {};
-      events.push({ time: ir.created_at, label: `ID status (${ir.requested_status}) requested by ${s.register_number || "student"}`, badge: ir.status });
-    }
-    events.sort((a, b) => new Date(b.time) - new Date(a.time));
-
-    const box = document.getElementById("adminTimelineBox");
-    if (!events.length) {
-      box.innerHTML = `<div class="empty-state"><p>No operational activity timestamps yet.</p></div>`;
-      return;
-    }
-    box.innerHTML = `<div class="timeline">${events.slice(0, 60).map(ev => `
-      <div class="timeline-item">
-        <div class="timeline-dot"></div>
-        <div style="flex:1;">
-          <div style="font-size:0.9rem;font-weight:600;">${window.escapeHtml(ev.label)}</div>
-          <div style="font-size:0.78rem;color:var(--text-muted);">${window.escapeHtml(window.formatDateTime(ev.time))}</div>
-        </div>
-        <span class="badge badge-neutral">${window.escapeHtml(ev.badge)}</span>
-      </div>
-    `).join("")}</div>`;
-  }
-
-  // ==================== O. ADMIN PROFILE & SETTINGS ====================
-  document.getElementById("adminProfileUpdateForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      const sb = window.getSupabaseClient();
-      const payload = { full_name: document.getElementById("adminProfName").value.trim() };
-      const photoFile = document.getElementById("adminProfPhoto").files?.[0];
-      if (photoFile) {
-        if (!["image/jpeg", "image/png", "image/webp"].includes(photoFile.type)) throw new Error("JPG, PNG, or WebP only.");
-        if (photoFile.size > window.STUDENTID_CONFIG.MAX_PHOTO_BYTES) throw new Error("Max photo size is 5 MB.");
-        const ext = photoFile.name.split(".").pop().toLowerCase() || "jpg";
-        const path = `${state.user.id}/admin-avatar-${Date.now()}.${ext}`;
-        const { error: upErr } = await sb.storage.from("student-photos").upload(path, photoFile, { upsert: true, contentType: photoFile.type });
-        if (upErr) throw upErr;
-        const { data: pub } = sb.storage.from("student-photos").getPublicUrl(path);
-        payload.avatar_url = pub.publicUrl;
-      }
-      const { error } = await sb.from("admin_users").update(payload).eq("user_id", state.user.id);
-      if (error) throw error;
-      document.getElementById("adminProfPhoto").value = "";
-      window.showToast("Administrator profile saved!", "success");
-      await syncAllAdminData();
-    } catch (err) {
-      window.showToast(err.message, "error");
-    }
-  });
-
-  // Boot check
-  if (window.isSupabaseConfigured()) {
-    verifyAdminAndBoot();
-  }
-})();
+  await supabaseLoadPromise;
+ }
+ if(!window.supabase?.createClient)throw new Error("Supabase client library is unavailable.");
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ return db;
+}
+async function start(){try{await ensureSupabaseClient();const {data:{session},error}=await withAdminTimeout(db.auth.getSession(),"Supabase session check",12000);if(error)throw error;if(session)await loadApp()}catch(err){$("loginMsg").textContent=err.message||"Could not connect to StudentID. Refresh and try again."}}
+$("adminLogin").onsubmit=async e=>{e.preventDefault();const btn=$("adminLogin").querySelector('button[type="submit"]');if(btn)btn.disabled=true;$("loginMsg").textContent="Connecting securely…";try{await ensureSupabaseClient();const {error}=await withAdminTimeout(db.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value}),"Sign-in request",15000);if(error)throw error;$("loginMsg").textContent="Verifying administrator access…";await loadApp()}catch(err){$("loginMsg").textContent=err.message||"Sign-in failed. Please try again."}finally{if(btn)btn.disabled=false}};
+async function loadApp(){const {data:{user}}=await withAdminTimeout(db.auth.getUser(),"User verification",12000);if(!user)throw new Error("Your session could not be verified. Please sign in again.");adminUser=user;let {data:p,error}=await withAdminTimeout(db.from("profiles").select("role,email").eq("id",user.id).maybeSingle(),"Administrator profile lookup",12000);if(error)throw error;if(!p){await db.auth.signOut();throw new Error("No profile exists for this login. Contact the project administrator.")}if(p.role!=="admin"&&user.email?.toLowerCase()==="admin@studentid.com"){const {error:bootErr}=await withAdminTimeout(db.rpc("bootstrap_first_admin"),"First-admin setup",12000);if(bootErr)throw bootErr;const again=await withAdminTimeout(db.from("profiles").select("role,email").eq("id",user.id).single(),"Administrator role refresh",12000);p=again.data}
+if(p?.role!=="admin"){await db.auth.signOut();throw new Error("This account does not have administrator permissions.")}const ap=await withAdminTimeout(db.from("profiles").select("*").eq("id",user.id).single(),"Administrator settings lookup",12000);if(ap.error)throw ap.error;adminProfile=ap.data||{email:user.email};$("adminChipName").textContent=adminProfile.full_name||user.email;$("adminChipAvatar").innerHTML=adminProfile.photo_url?`<img src="${publicPhoto(adminProfile.photo_url)}" style="width:34px;height:34px;border-radius:50%;object-fit:cover">`:"🛡️";$("adminChip").classList.remove("hidden");$("terms").classList.add("hidden");$("loginPanel").classList.add("hidden");$("app").classList.remove("hidden");showAdminPage(location.hash.slice(1)||"overview",false);$("adminSettingsName").textContent=adminProfile.full_name||"Administrator";$("adminSettingsEmail").textContent=adminProfile.email||user.email;$("adminSettingsAvatar").innerHTML=adminProfile.photo_url?`<img src="${publicPhoto(adminProfile.photo_url)}" alt="">`:"🛡️";showAdminWelcome();$("loginMsg").textContent="";Promise.allSettled([refreshAll(),Promise.resolve().then(()=>renderAdminDrawer()),loadCampusTools()]).then(results=>{results.forEach((r)=>{if(r.status==="rejected")console.error("Admin background load failed:",r.reason)})})}
+async function refreshAll(){
+ const overview=document.getElementById("overview");
+ if(overview){overview.style.setProperty("display","block","important");overview.style.setProperty("visibility","visible","important");}
+ const results=await Promise.allSettled([loadStudents(),loadRequests()]);
+ const failures=results.filter(x=>x.status==="rejected");
+ if(db&&adminUser){try{await loadAdminAnalytics()}catch(err){console.error("Analytics rendering failed:",err);msg("Student records loaded, but some dashboard charts could not be rendered: "+(err.message||err),true)}}
+ if(failures.length){const reason=failures.map(x=>x.reason?.message||String(x.reason)).join(" · ");msg("Some dashboard data could not be loaded: "+reason,true)}
+}
+async function loadStudents(){const [a,b,c]=await Promise.all([db.from("profiles").select("*").eq("role","student").order("created_at",{ascending:false}),db.from("student_invites").select("*").is("claimed_by",null).order("created_at",{ascending:false}),db.from("student_registration_requests").select("*").order("created_at",{ascending:false})]);if(a.error||b.error||c.error){const reason=a.error?.message||b.error?.message||c.error?.message||"Unknown data error";msg("Could not load student records: "+reason,true);["totalCount","completeCount","activeCount","inactiveCount","inviteCount"].forEach(id=>{const el=$(id);if(el)el.textContent="—"});const rows=$("studentRows");if(rows)rows.innerHTML=`<div class="notice">Student records could not be loaded. ${esc(reason)}</div>`;return}const profiles=a.data||[],invites=(b.data||[]).map(i=>({...i,id:"invite:"+i.id,invite_id:i.id,invite_pending:true}));registrationRequestsCache=c.data||[];studentsCache=[...profiles,...invites];$("totalCount").textContent=profiles.length+invites.length;$("completeCount").textContent=profiles.filter(s=>s.profile_completed).length;$("activeCount").textContent=profiles.filter(s=>s.status==="active").length;$("inactiveCount").textContent=profiles.filter(s=>s.status!=="active").length;$("inviteCount").textContent=invites.length;const colleges=[...new Set(profiles.map(s=>s.college_name).filter(Boolean))].sort();const cf=$("collegeFilter"),old=cf.value;cf.innerHTML='<option value="">All colleges</option>'+colleges.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");cf.value=colleges.includes(old)?old:"";renderStudents();renderInvitations()}
+function renderInvitations(){
+ const invites=studentsCache.filter(s=>s.invite_pending);
+ const count=$("navInvitesCount");if(count)count.textContent=invites.length;
+ const pill=$("invitePagePill");if(pill)pill.textContent=`${invites.length} pending`;
+ const list=$("pendingInviteList");
+ if(list)list.innerHTML=invites.length?invites.map(s=>`<article class="request"><div class="section-heading"><div><b>${esc(s.full_name||"Awaiting student registration")}</b><p class="small muted">${esc(s.student_id||"No register number")} · ${esc(s.college_name||"College not provided")}</p></div><span class="badge pending">Pending</span></div><p class="small">${esc(s.email||"")}</p><p class="small muted">${esc(s.course||"Course not specified")} · ${esc(s.department||"Department not specified")}</p><div class="actions"><button class="btn secondary" onclick="editStudent('${s.id}')">Edit invitation</button><button class="btn danger" onclick="cancelInvite('${s.invite_id}')">Cancel invitation</button></div></article>`).join(''):'<div class="notice">There are no pending invitations. Use “Invite student” to create one.</div>';
+ const pendingRequests=registrationRequestsCache.filter(r=>r.status==='pending');
+ const requestPill=$("registrationRequestPill");if(requestPill)requestPill.textContent=`${pendingRequests.length} pending`;
+ const requestList=$("studentRegistrationRequestList");
+ if(requestList)requestList.innerHTML=pendingRequests.length?pendingRequests.map(r=>`<article class="request"><div class="section-heading"><div><b>New student registration</b><p class="small muted">${esc(r.email)}</p></div><span class="badge pending">Awaiting approval</span></div><p class="small muted">Requested: ${r.created_at?new Date(r.created_at).toLocaleString():"Date unavailable"}</p><div class="actions"><button class="btn" onclick="reviewStudentRegistration('${r.id}','approved')">✓ Approve registration</button><button class="btn danger" onclick="reviewStudentRegistration('${r.id}','rejected')">Reject</button></div></article>`).join(''):'<div class="notice">There are no pending student registration requests.</div>';
+}
+window.reviewStudentRegistration=async(id,decision)=>{const label=decision==='approved'?'approve this student registration':'reject this student registration';if(!confirm('Are you sure you want to '+label+'?'))return;const {error}=await db.rpc('admin_review_student_registration_request',{p_request_id:id,p_decision:decision});if(error){msg(error.message,true);return}msg(decision==='approved'?'Student registration approved. The student can now sign in and complete their profile.':'Student registration rejected.');await refreshAll()};
+
+function renderStudents(){
+ const q=$("search").value.toLowerCase(),status=$("studentStatusFilter").value,college=$("collegeFilter").value;
+ const rows=studentsCache.filter(s=>{
+  const match=[s.full_name,s.email,s.student_id,s.college_name,s.department,s.course].join(" ").toLowerCase().includes(q);
+  const statusMatch=!status||(status==="invite"?s.invite_pending:status==="incomplete"?!s.invite_pending&&!s.profile_completed:!s.invite_pending&&s.status===status);
+  return match&&statusMatch&&(!college||s.college_name===college)
+ });
+ $("studentRows").innerHTML=rows.length?rows.map(s=>{
+  const pending=!!s.invite_pending, active=s.status==="active";
+  const name=s.full_name||"Awaiting student registration";
+  const statusChip=pending?'<span class="badge pending">Invitation pending</span>':`<span class="badge ${active?"":"off"}">${active?"ID Active":"ID Deactivated"}</span>`;
+  const photo=s.photo_url?`<img class="student-card-photo" src="${esc(publicPhoto(s.photo_url))}" alt="${esc(name)}" loading="lazy">`:'<div class="student-card-photo student-fallback">♙</div>';
+  const details=pending
+   ? `<div class="student-detail"><small>Email</small><b>${esc(s.email||"—")}</b></div><div class="student-detail"><small>Register number</small><b>${esc(s.student_id||"—")}</b></div><div class="student-detail"><small>College</small><b>${esc(s.college_name||"Not assigned")}</b></div>`
+   : `<div class="student-detail"><small>Register number</small><b>${esc(s.student_id||"—")}</b></div><div class="student-detail"><small>Email / Contact</small><b>${esc(s.email||"—")}</b><span>${esc(s.phone||"")}</span></div><div class="student-detail"><small>College</small><b>${esc(s.college_name||"—")}</b></div><div class="student-detail"><small>Course / Department</small><b>${esc(s.course||"—")}</b><span>${esc(s.department||"")}</span></div><div class="student-detail"><small>Year of study</small><b>${esc(s.year_of_study||"—")}</b></div><div class="student-detail"><small>Profile</small><b>${s.profile_completed?"Completed":"Incomplete"}</b></div>`;
+  const buttons=pending
+   ? `<button class="btn secondary" onclick="editStudent('${s.id}')">Edit invitation</button><button class="btn danger" onclick="studentConfirm(this,'cancelInvite','${s.invite_id}')">Cancel invitation</button>`
+   : `<button class="btn secondary" onclick="editStudent('${s.id}')">Edit</button><button class="btn secondary" onclick="showQr('${s.id}')" ${!s.qr_token?"disabled":""}>View QR</button><button class="btn ${active?"danger":"good"}" onclick="studentConfirm(this,'toggleStatus','${esc(s.student_id)}','${esc(s.status)}')">${active?"Deactivate ID":"Activate ID"}</button><button class="btn danger" onclick="studentConfirm(this,'deleteStudent','${s.id}')">Delete record</button>`;
+  return `<article class="student-record-card">
+   <div class="student-card-main">${photo}<div class="student-card-identity"><div class="student-card-title"><div><h3>${esc(name)}</h3><p>${esc(s.course||"Student account")} · ${esc(s.department||"")}</p></div>${statusChip}</div><div class="student-card-details">${details}</div></div></div>
+   <div class="student-card-actions"><div class="student-action-buttons">${buttons}</div><div class="student-confirm" aria-live="polite"></div></div>
+  </article>`;
+ }).join(""):'<div class="empty-state">No matching student records or pending invitations.</div>';
+}
+$("search").oninput=renderStudents;$("studentStatusFilter").onchange=renderStudents;$("collegeFilter").onchange=renderStudents;$("refresh").onclick=async()=>{await refreshAll();await loadCampusTools()};const newStudentButton=$("newStudent");if(newStudentButton)newStudentButton.onclick=()=>openStudentForm();$("newStudentInline").onclick=()=>openStudentForm();$("invitePageBtn").onclick=()=>openStudentForm();
+$("exportStudents").onclick=exportStudentReport;
+function openStudentForm(s={}){$("studentForm").reset();$("studentId").value=s.id||"";$("formTitle").textContent=s.id?(s.invite_pending?"Edit student invitation":"Edit student record"):"Invite a student";$("fullName").value=s.full_name||"";$("registerNo").value=s.student_id||"";$("studentEmail").value=s.email||"";$("studentEmail").disabled=!!s.id&&!s.invite_pending;$("phone").value=s.phone||"";$("collegeName").value=s.college_name||"";$("department").value=s.department||"";$("course").value=s.course||"";$("year").value=s.year_of_study||"";$("dob").value=s.date_of_birth||"";$("gender").value=s.gender||"";studentPhotoPath=s.photo_url||null;$("photoFile").value="";$("deleteStudentPhoto").dataset.deleted="0";$("address").value=s.address||"";$("studentModal").classList.remove("hidden")}
+$("cancelStudent").onclick=()=>$("studentModal").classList.add("hidden");$("deleteStudentPhoto").onclick=()=>{$("deleteStudentPhoto").dataset.deleted="1";studentPhotoPath=null;msg("Current photo will be removed when you save.")};
+$("studentForm").onsubmit=async e=>{e.preventDefault();const rawId=$("studentId").value;const payload={full_name:$("fullName").value.trim()||null,student_id:$("registerNo").value.trim(),email:$("studentEmail").value.trim().toLowerCase(),phone:$("phone").value.trim()||null,college_name:$("collegeName").value.trim(),department:$("department").value.trim()||null,course:$("course").value.trim()||null,year_of_study:$("year").value.trim()||null,date_of_birth:$("dob").value||null,gender:$("gender").value||null,photo_url:studentPhotoPath,address:$("address").value.trim()||null};let result;try{if($("photoFile").files[0])payload.photo_url=await uploadPhoto($("photoFile").files[0],rawId&&!rawId.startsWith("invite:")?rawId:(rawId?studentsCache.find(x=>x.id===rawId)?.claimed_by||adminUser.id:adminUser.id));if($("deleteStudentPhoto").dataset.deleted==="1")payload.photo_url=null}catch(err){msg(err.message,true);return}
+if(!rawId||rawId.startsWith("invite:")){const table=rawId?"student_invites":"student_invites";const data={...payload,created_by:adminUser.id};delete data.student_id;data.student_id=payload.student_id;if(rawId){result=await db.from(table).update(data).eq("id",rawId.replace("invite:",""))}else{result=await db.from(table).insert(data)}}else{const update={...payload};delete update.email;result=await db.from("profiles").update(update).eq("id",rawId)}
+if(result.error){msg(result.error.message,true);return}$("studentModal").classList.add("hidden");msg(rawId?"Changes saved.":"Invitation saved. Share the portal URL with the student and ask them to register with this email.");await refreshAll()};
+window.editStudent=id=>{const s=studentsCache.find(x=>x.id===id);if(s)openStudentForm(s)};
+window.cancelInvite=async id=>{if(!confirm("Cancel this unused invitation?"))return;const {error}=await db.from("student_invites").delete().eq("id",id);if(error){msg(error.message,true);return}msg("Invitation cancelled.");await refreshAll()};
+window.toggleStatus=(studentId,status)=>{const s=studentsCache.find(x=>x.student_id===studentId);const card=[...document.querySelectorAll(".student-record-card")].find(c=>c.textContent.includes(studentId));const btn=card?.querySelector(".student-card-actions button");if(btn)studentConfirm(btn,"toggleStatus",studentId,status)};
+
+window.studentConfirm=(button,action,id,status)=>{
+ const card=button.closest(".student-record-card"),slot=card?.querySelector(".student-confirm");if(!slot)return;
+ document.querySelectorAll(".student-confirm").forEach(el=>{if(el!==slot)el.innerHTML=""});
+ const labels={toggleStatus:status==="active"?"Deactivate this student's digital ID?":"Activate this student's digital ID?",deleteStudent:"Permanently delete this student and ALL associated data?",cancelInvite:"Cancel this unused invitation?"};
+ const danger=action!=="toggleStatus"||status==="active";
+ slot.innerHTML=`<div class="inline-confirm ${danger?"confirm-danger":"confirm-good"}"><div><b>${labels[action]||"Confirm this action?"}</b><small>${action==="deleteStudent"?"This permanently removes the student's login account, profile, QR identity, attendance, documents, requests, support tickets, invitations, email events and stored student files. This cannot be undone.":action==="toggleStatus"?"The student's public QR verification status will change.":"The invitation will no longer be claimable."}</small></div><div class="inline-confirm-actions"><button class="btn ${danger?"danger":"good"}" onclick="runStudentAction('${action}','${String(id).replace(/'/g,"")}','${String(status||"").replace(/'/g,"")}')">Confirm</button><button class="btn secondary" onclick="this.closest('.student-confirm').innerHTML=''">Go back</button></div></div>`;
+};
+window.runStudentAction=async(action,id,status)=>{
+ const slot=[...document.querySelectorAll(".student-confirm")].find(el=>el.innerHTML.includes(`runStudentAction('${action}','${id}'`));
+ if(slot)slot.querySelectorAll("button").forEach(b=>b.disabled=true);
+ let error=null;
+ if(action==="toggleStatus"){
+  const next=status==="active"?"inactive":"active";
+  const result=await db.rpc("admin_set_student_status",{p_student_id:id,p_status:next});error=result.error;
+  if(!error)msg(`Student ID ${next==="active"?"activated":"deactivated"}.`);
+ }else if(action==="deleteStudent"){
+  const result=await db.functions.invoke("studentid-delete-student",{body:{student_id:id}});
+  error=result.error;
+  if(!error&&result.data?.error)error=new Error(result.data.error);
+  if(!error)msg("Student account and all associated StudentID records have been permanently deleted.");
+ }else if(action==="cancelInvite"){
+  const result=await db.from("student_invites").delete().eq("id",id);error=result.error;
+  if(!error)msg("Invitation cancelled.");
+ }
+ if(error){if(slot)slot.querySelectorAll("button").forEach(b=>b.disabled=false);msg(error.message,true);return}
+ await refreshAll();
+};
+
+let currentQrStudent=null;
+window.showQr=id=>{const s=studentsCache.find(x=>x.id===id);if(!s?.qr_token)return;currentQrStudent=s;$("qrTarget").innerHTML="";const url=new URL("verify.html",location.href);url.searchParams.set("token",s.qr_token);currentQr=new QRCode($("qrTarget"),{text:url.href,width:176,height:176,colorDark:"#101d3a",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});$("qrName").textContent=s.full_name||s.email;$("qrReg").textContent=s.student_id||"Register number unavailable";$("qrCollege").textContent=s.college_name||"College not provided";$("qrCourse").textContent=s.course||"Course not provided";$("qrDepartment").textContent=s.department||"Department not provided";$("qrYear").textContent="Year: "+(s.year_of_study||"—");$("qrDob").textContent="DOB: "+(s.date_of_birth||"—");$("qrPhone").textContent="Contact: "+(s.phone||"—");$("qrPhoto").src=s.photo_url?publicPhoto(s.photo_url):"";$("qrPhoto").style.display=s.photo_url?"":"none";$("qrCardStatus").textContent=s.status==="active"?"● ID ACTIVE":"● ID DEACTIVATED";$("qrCardStatus").className=s.status==="active"?"qr-status-active":"qr-status-inactive";$("qrTokenShort").textContent="TOKEN · "+String(s.qr_token).slice(0,8).toUpperCase();$("qrModal").classList.remove("hidden")};
+$("closeQr").onclick=()=>$("qrModal").classList.add("hidden");$("closeQrBottom").onclick=()=>$("qrModal").classList.add("hidden");
+$("downloadQr").onclick=async()=>{const s=currentQrStudent,qr=$("qrTarget").querySelector("canvas");if(!s||!qr){msg("QR code is not ready yet.",true);return}const c=document.createElement("canvas");c.width=1200;c.height=690;const x=c.getContext("2d");const round=(x1,y1,w,hh,r)=>{x.beginPath();x.roundRect(x1,y1,w,hh,r);x.fill()};x.fillStyle="#eaf5ff";x.fillRect(0,0,c.width,c.height);const g=x.createLinearGradient(0,0,1200,690);g.addColorStop(0,"#f7fbff");g.addColorStop(1,"#d8edff");x.fillStyle=g;round(22,22,1156,646,34);x.fillStyle="#0d2a4d";x.fillRect(22,22,1156,12);x.fillStyle="#12365b";x.font="bold 42px Arial";x.fillText("STUDENTID",72,105);x.fillStyle=s.status==="active"?"#087b55":"#b42342";x.font="bold 23px Arial";x.textAlign="right";x.fillText(s.status==="active"?"● ID ACTIVE":"● ID DEACTIVATED",1125,100);x.textAlign="left";x.strokeStyle="#b8d0e5";x.lineWidth=2;x.beginPath();x.moveTo(72,130);x.lineTo(1125,130);x.stroke();x.fillStyle="#0d2543";x.font="bold 38px Arial";x.fillText(String(s.full_name||s.email||"Student").slice(0,34),72,205);x.fillStyle="#16729b";x.font="bold 25px Arial";x.fillText("REGISTER NO.  "+String(s.student_id||"—"),72,252);x.fillStyle="#29435f";x.font="22px Arial";const lines=[`College: ${s.college_name||"Not provided"}`,`Course: ${s.course||"—"}  |  Department: ${s.department||"—"}`,`Year: ${s.year_of_study||"—"}  |  DOB: ${s.date_of_birth||"—"}`,`Contact: ${s.phone||"Not provided"}`];lines.forEach((v,i)=>x.fillText(v.slice(0,66),72,315+i*45));x.fillStyle="#fff";round(820,165,245,245,20);x.drawImage(qr,847,192,191,191);x.fillStyle="#5c7189";x.font="bold 16px Arial";x.fillText("SCAN TO VERIFY DIGITAL ID",790,445);x.fillStyle="#36516d";x.font="bold 17px Arial";x.fillText("VERIFIED DIGITAL IDENTITY",72,590);x.textAlign="right";x.fillText("TOKEN · "+String(s.qr_token).slice(0,8).toUpperCase(),1125,590);x.textAlign="left";x.fillStyle="#167ba5";x.font="bold 17px Arial";x.fillText("POWERED BY STUDENTID",72,635);try{const logo=new Image();logo.src="studentid-logo-light.webp";await new Promise((res,rej)=>{logo.onload=res;logo.onerror=rej});x.drawImage(logo,280,607,130,35)}catch(e){}const a=document.createElement("a");a.download=`StudentID-${(s.student_id||"QR").replace(/[^a-z0-9_-]/gi,"_")}.png`;a.href=c.toDataURL("image/png");a.click();msg("Student QR identity card downloaded.")};
+
+
+let attendanceStudentsCache=[];
+let attendanceRecordsCache=[];
+const attendanceStatusLabels={present:'Present',absent:'Absent',late:'Late',leave:'Leave / On duty'};
+function attendanceToday(){return new Date().toLocaleDateString('en-CA')}
+function uniqueValues(list,key){return [...new Set(list.map(x=>(x[key]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b))}
+function fillAttendanceFilter(id,values,label){const el=$(id);if(!el)return;const old=el.value;el.innerHTML=`<option value="">${label}</option>`+values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');if(values.includes(old))el.value=old}
+function filteredBulkStudents(){return attendanceStudentsCache.filter(st=>
+  (!$('attBulkDepartment').value||st.department===$('attBulkDepartment').value)&&
+  (!$('attBulkCourse').value||st.course===$('attBulkCourse').value)&&
+  (!$('attBulkYear').value||st.year_of_study===$('attBulkYear').value)
+)}
+function renderBulkAttendance(){
+ const list=filteredBulkStudents();$('attBulkCount').textContent=`${list.length} students`;
+ $('attBulkStudents').innerHTML=list.length?list.map(st=>`<div class="attendance-bulk-row"><label class="attendance-bulk-name"><input class="att-bulk-check" type="checkbox" data-student="${st.id}" checked><span><b>${esc(st.full_name||'Student')}</b><small>${esc(st.student_id||'No register number')} · ${esc(st.department||st.course||'')}</small></span></label><select class="att-bulk-status" data-student="${st.id}" aria-label="Attendance status for ${esc(st.full_name||'student')}"><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option><option value="leave">Leave / On duty</option></select></div>`).join(''):'<p class="muted">No students match this class selection.</p>';
+}
+function filteredAttendanceRecords(){
+ const q=($('attFilterSearch')?.value||'').trim().toLowerCase(),from=$('attFilterFrom')?.value||'',to=$('attFilterTo')?.value||'',status=$('attFilterStatus')?.value||'',subject=($('attFilterSubject')?.value||'').trim().toLowerCase();
+ return attendanceRecordsCache.filter(r=>{
+  const p=r.profiles||{},name=(p.full_name||'').toLowerCase(),sid=(p.student_id||'').toLowerCase(),sub=(r.subject||'').toLowerCase();
+  return (!q||name.includes(q)||sid.includes(q))&&(!from||r.attendance_date>=from)&&(!to||r.attendance_date<=to)&&(!status||r.status===status)&&(!subject||sub.includes(subject));
+ });
+}
+function renderAttendanceHistory(){
+ const rows=filteredAttendanceRecords();
+ $('attendanceRecent').innerHTML=rows.length?rows.map(r=>`<div class="attendance-history-row"><div><b>${esc(r.profiles?.full_name||'Student')} · ${esc(r.profiles?.student_id||'')}</b><small>${esc(r.attendance_date)} · ${esc(r.subject||'General')}</small></div><span class="badge ${r.status==='present'?'':r.status==='absent'?'off':'pending'}">${esc(attendanceStatusLabels[r.status]||r.status)}</span></div>`).join(''):'<p class="muted">No attendance records match these filters.</p>';
+}
+function renderAttendanceSummary(){
+ const today=$('attBulkDate')?.value||attendanceToday(),records=attendanceRecordsCache.filter(r=>r.attendance_date===today);
+ const present=records.filter(r=>r.status==='present').length,absent=records.filter(r=>r.status==='absent').length,marked=records.length,rate=marked?Math.round(present/marked*100):0;
+ $('attTotalStudents').textContent=attendanceStudentsCache.length;
+ $('attPresentToday').textContent=present;
+ $('attAbsentToday').textContent=absent;
+ $('attRateToday').textContent=marked?`${rate}%`:'—';
+}
+function renderIndividualAttendance(){
+ const id=$('attReportStudent')?.value,box=$('attStudentReport');if(!id){box.innerHTML='Select a student to view their attendance summary.';return}
+ const st=attendanceStudentsCache.find(x=>x.id===id),rows=attendanceRecordsCache.filter(r=>r.student_id===id),present=rows.filter(r=>r.status==='present').length,absent=rows.filter(r=>r.status==='absent').length,late=rows.filter(r=>r.status==='late').length,leave=rows.filter(r=>r.status==='leave').length,eligible=present+absent+late,rate=eligible?Math.round((present+late)/eligible*100):0;
+ box.innerHTML=`<div class="attendance-report-grid"><div><small>Student</small><b>${esc(st?.full_name||'Student')}</b><span>${esc(st?.student_id||'')}</span></div><div><small>Attendance rate</small><strong>${eligible?rate+'%':'—'}</strong></div><div><small>Present</small><b>${present}</b></div><div><small>Absent</small><b>${absent}</b></div><div><small>Late</small><b>${late}</b></div><div><small>Leave / On duty</small><b>${leave}</b></div></div><p class="hint">${rows.length} recorded entries. Rate is calculated from present + absent + late records; leave is excluded.</p>`;
+}
+function exportAttendanceCsv(rows,filename){
+ const cols=['Student name','Register number','Date','Subject','Status'];const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const csv=[cols.map(quote).join(','),...rows.map(r=>[r.profiles?.full_name,r.profiles?.student_id,r.attendance_date,r.subject||'General',attendanceStatusLabels[r.status]||r.status].map(quote).join(','))].join('\r\n');
+ const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
+}
+async function refreshAttendanceData(){
+ const {data,error}=await db.from('attendance_records').select('*,profiles(full_name,student_id,college_name,department,course,year_of_study)').order('attendance_date',{ascending:false}).limit(2000);
+ if(error){$('attendanceRecent').textContent=error.message;return}
+ attendanceRecordsCache=data||[];renderAttendanceSummary();renderAttendanceHistory();renderIndividualAttendance();
+}
+function bindAttendanceControls(){
+ if(window.attendanceControlsBound)return;window.attendanceControlsBound=true;
+ ['attBulkDepartment','attBulkCourse','attBulkYear'].forEach(id=>$(id).addEventListener('change',renderBulkAttendance));
+ $('attMarkAllPresent').onclick=()=>document.querySelectorAll('.att-bulk-status').forEach(x=>x.value='present');
+ $('attMarkAllAbsent').onclick=()=>document.querySelectorAll('.att-bulk-status').forEach(x=>x.value='absent');
+ $('attBulkDate').addEventListener('change',renderAttendanceSummary);
+ ['attFilterSearch','attFilterFrom','attFilterTo','attFilterStatus','attFilterSubject'].forEach(id=>$(id).addEventListener('input',renderAttendanceHistory));
+ $('attClearFilters').onclick=()=>{['attFilterSearch','attFilterFrom','attFilterTo','attFilterStatus','attFilterSubject'].forEach(id=>$(id).value='');renderAttendanceHistory()};
+ $('attExportCsv').onclick=()=>exportAttendanceCsv(filteredAttendanceRecords(),'studentid-attendance-filtered.csv');
+ $('attReportStudent').addEventListener('change',renderIndividualAttendance);
+ $('attExportStudent').onclick=()=>{const id=$('attReportStudent').value;if(!id){msg('Select a student first.',true);return}const rows=attendanceRecordsCache.filter(r=>r.student_id===id);exportAttendanceCsv(rows,'studentid-student-attendance.csv')};
+ $('attSaveBulk').onclick=async()=>{
+  const date=$('attBulkDate').value,subject=$('attBulkSubject').value.trim(),checks=[...document.querySelectorAll('.att-bulk-check:checked')];
+  if(!date){msg('Choose an attendance date.',true);return}if(!checks.length){msg('Select at least one student.',true);return}
+  const rows=checks.map(c=>({student_id:c.dataset.student,attendance_date:date,status:document.querySelector(`.att-bulk-status[data-student="${c.dataset.student}"]`).value,subject}));
+  const btn=$('attSaveBulk');btn.disabled=true;btn.textContent='Saving…';
+  const {error}=await db.from('attendance_records').upsert(rows,{onConflict:'student_id,attendance_date,subject'});
+  btn.disabled=false;btn.textContent='Save bulk attendance';
+  if(error){msg(error.message,true);return}msg(`${rows.length} attendance records saved.`);await refreshAttendanceData();loadCampusTools();
+ };
+}
+
+async function loadCampusTools(){
+ const {data:students,error}=await db.from('profiles').select('id,full_name,student_id,department,college_name,course,year_of_study,email').eq('role','student').order('full_name');
+ if(error){msg(error.message,true);return}
+ const options=(students||[]).map(s=>`<option value="${s.id}">${esc(s.full_name||'Student')} · ${esc(s.student_id||'')}</option>`).join('');
+ attendanceStudentsCache=students||[];
+ $('attendanceStudent').innerHTML=options;$('documentStudent').innerHTML=options;
+ $('attReportStudent').innerHTML='<option value="">Select a student</option>'+options;
+ fillAttendanceFilter('attBulkDepartment',uniqueValues(attendanceStudentsCache,'department'),'All departments');
+ fillAttendanceFilter('attBulkCourse',uniqueValues(attendanceStudentsCache,'course'),'All courses');
+ fillAttendanceFilter('attBulkYear',uniqueValues(attendanceStudentsCache,'year_of_study'),'All years');
+ if(!$('attendanceDate').value)$('attendanceDate').value=attendanceToday();
+ if(!$('attBulkDate').value)$('attBulkDate').value=attendanceToday();
+ renderBulkAttendance();bindAttendanceControls();await refreshAttendanceData();
+ const {data:docs,error:de}=await db.from('student_documents').select('*,profiles(full_name,student_id)').order('created_at',{ascending:false}).limit(12);
+ $('documentsRecent').innerHTML=de?esc(de.message):(docs?.length?docs.map(d=>`<div class="request"><b>${esc(d.title)}</b><p class="small muted">${esc(d.profiles?.full_name||'Student')} · ${esc(d.profiles?.student_id||'')} · ${esc(d.document_type)} · ${esc(d.issued_at||'No issue date')} · ${esc(d.delivery_mode||'external_url')}</p>${d.storage_path?`<button class="btn secondary" type="button" onclick="openAdminStudentDocument('${d.id}')">Open private PDF ↗</button>`:`<a href="${esc(d.file_url)}" target="_blank" rel="noopener noreferrer">Open external document ↗</a>`}</div>`).join(''):'No documents issued yet.');
+ const {data:news,error:ne}=await db.from('announcements').select('*').order('created_at',{ascending:false}).limit(30);
+ $('adminAnnouncements').innerHTML=ne?esc(ne.message):(news?.length?news.map(n=>`<div class="request"><div class="section-heading"><b>${esc(n.title)}</b><span class="badge ${n.published?'':'pending'}">${n.published?'Published':'Draft'}</span></div><p class="small">${esc(n.body)}</p><p class="small muted">${n.audience==='department'?'Department: '+esc(n.department||'—'):'Audience: All students'} · ${new Date(n.created_at).toLocaleString()}</p><div class="actions"><button class="btn secondary" onclick="editAnnouncement('${n.id}')">Edit</button><button class="btn secondary" onclick="toggleAnnouncement('${n.id}',${!n.published})">${n.published?'Unpublish':'Publish'}</button><button class="btn danger" onclick="deleteAnnouncement('${n.id}')">Delete</button></div></div>`).join(''):'No announcements yet.');
+ const activationSubjects=['Request ID activation / reactivation','Request review of ID deactivation','Report incorrect ID status','Other Digital ID issue'];
+ const {data:tickets,error:te}=await db.from('support_tickets').select('*,profiles(id,full_name,student_id,college_name,status,email)').order('created_at',{ascending:false}).limit(100);
+ if(te){$('supportInbox').innerHTML=esc(te.message);$('activationRequestList').innerHTML=esc(te.message);return}
+ const all=tickets||[],idTickets=all.filter(t=>activationSubjects.includes(t.subject)),general=all.filter(t=>!activationSubjects.includes(t.subject));
+ const openIds=idTickets.filter(t=>['open','in_progress'].includes(t.status));const openSupport=general.filter(t=>['open','in_progress'].includes(t.status));
+ $('activationCount').textContent=openIds.length;$('supportCount').textContent=openSupport.length;$('navActivationCount').textContent=openIds.length;$('navSupportCount').textContent=openSupport.length;$('supportQueuePill').textContent=`${openSupport.length} open`;$('activationQueuePill').textContent=`${openIds.length} pending`;
+ $('activationRequestList').innerHTML=idTickets.length?idTickets.map(t=>`<article class="request"><div class="section-heading"><div><b>${esc(t.subject)}</b><p class="small muted">${esc(t.profiles?.full_name||'Student')} · ${esc(t.profiles?.student_id||'')} · ${esc(t.profiles?.college_name||'College not provided')}</p></div><span class="badge ${t.status==='resolved'?'':'pending'}">${esc(t.status)}</span></div><p class="small">${esc(t.message)}</p><p class="small muted">Current ID status: <b>${esc(t.profiles?.status||'unknown')}</b> · ${new Date(t.created_at).toLocaleString()}</p>${['open','in_progress'].includes(t.status)?`<div class="actions"><button class="btn good" onclick="resolveIdRequest('${t.id}',true)">Approve & activate ID</button><button class="btn danger" onclick="resolveIdRequest('${t.id}',false)">Reject request</button></div>`:`<p class="small muted">Reviewed response: ${esc(t.admin_reply||'No response recorded')}</p>`}</article>`).join(''):'No ID activation or status requests yet.';
+ $('supportInbox').innerHTML=general.length?general.map(t=>`<article class="request"><div class="section-heading"><div><b>${esc(t.subject)}</b><p class="small muted">${esc(t.profiles?.full_name||'Student')} · ${esc(t.profiles?.student_id||'')} · ${esc(t.profiles?.college_name||'College not provided')}</p></div><span class="badge ${t.status==='resolved'||t.status==='closed'?'':'pending'}">${esc(t.status)}</span></div><p class="small">${esc(t.message)}</p><input id="reply-${t.id}" placeholder="Write an administrator response" value="${esc(t.admin_reply||'')}"><div class="actions"><select id="status-${t.id}"><option value="open" ${t.status==='open'?'selected':''}>Open</option><option value="in_progress" ${t.status==='in_progress'?'selected':''}>In progress</option><option value="resolved" ${t.status==='resolved'?'selected':''}>Resolved</option><option value="closed" ${t.status==='closed'?'selected':''}>Closed</option></select><button class="btn secondary" onclick="saveTicket('${t.id}')">Save response</button></div><p class="small muted">${new Date(t.created_at).toLocaleString()}</p></article>`).join(''):'No general support tickets yet.';
+}
+window.editAnnouncement=async id=>{const {data,error}=await db.from('announcements').select('*').eq('id',id).single();if(error){msg(error.message,true);return}const title=prompt('Announcement title',data.title);if(title===null)return;const body=prompt('Announcement message',data.body);if(body===null)return;const {error:saveError}=await db.from('announcements').update({title:title.trim(),body:body.trim()}).eq('id',id);if(saveError){msg(saveError.message,true);return}msg('Announcement updated.');loadCampusTools()};
+window.toggleAnnouncement=async(id,published)=>{const {error}=await db.from('announcements').update({published}).eq('id',id);if(error){msg(error.message,true);return}msg(published?'Announcement published.':'Announcement unpublished.');loadCampusTools()};
+window.deleteAnnouncement=async id=>{if(!confirm('Delete this announcement permanently?'))return;const {error}=await db.from('announcements').delete().eq('id',id);if(error){msg(error.message,true);return}msg('Announcement deleted.');loadCampusTools()};
+window.resolveIdRequest=async(ticketId,approve)=>{const note=prompt(approve?'Optional note for the student:':'Reason for rejecting this activation request:','');if(note===null)return;const ticket=await db.from('support_tickets').select('id,profiles(student_id,full_name)').eq('id',ticketId).single();if(ticket.error){msg(ticket.error.message,true);return}const studentRegister=ticket.data?.profiles?.student_id;if(approve){if(!studentRegister){msg('Student register number could not be resolved. Check the student record before approving.',true);return}const {error}=await db.rpc('admin_set_student_status',{p_student_id:studentRegister,p_status:'active'});if(error){msg(error.message,true);return}}const {error}=await db.from('support_tickets').update({status:approve?'resolved':'closed',admin_reply:note|| (approve?'Your Digital ID has been activated.':'Your activation request was not approved. Please contact the administrator for further guidance.'),updated_at:new Date().toISOString()}).eq('id',ticketId);if(error){msg(error.message,true);return}msg(approve?'ID activated and request resolved.':'Request rejected; ID status was not changed.');await refreshAll();await loadCampusTools()};
+window.saveTicket=async id=>{const admin_reply=$(`reply-${id}`).value.trim(),status=$(`status-${id}`).value;const {error}=await db.from('support_tickets').update({admin_reply,status,updated_at:new Date().toISOString()}).eq('id',id);if(error){msg(error.message,true);return}msg('Support ticket updated.');loadCampusTools()};
+$('announcementForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const {error}=await db.from('announcements').insert({title:String(f.get('title')).trim(),body:String(f.get('body')).trim(),audience:f.get('audience'),department:String(f.get('department')||'').trim()||null,published:f.get('published')==='on',created_by:adminUser.id});if(error){msg(error.message,true);return}e.target.reset();msg('Announcement saved.');loadCampusTools()};
+$('attendanceForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const {error}=await db.from('attendance_records').upsert({student_id:f.get('student_id'),attendance_date:f.get('attendance_date'),status:f.get('status'),subject:String(f.get('subject')||'').trim()},{onConflict:'student_id,attendance_date,subject'});if(error){msg(error.message,true);return}msg('Attendance saved.');e.target.reset();$('attendanceDate').value=attendanceToday();await refreshAttendanceData()};
+const documentMode=$('documentMode');
+function syncDocumentMode(){const mode=documentMode.value;$('externalDocumentFields').hidden=mode!=='external_url';$('generatedDocumentFields').hidden=mode!=='generated';$('uploadedDocumentFields').hidden=mode!=='uploaded';$('documentUrl').required=mode==='external_url';$('documentFile').required=mode==='uploaded'}
+documentMode.addEventListener('change',syncDocumentMode);syncDocumentMode();
+$('documentIssueDate').value=new Date().toISOString().slice(0,10);
+window.openAdminStudentDocument=async id=>{const {data,error}=await db.from('student_documents').select('storage_path,file_name').eq('id',id).single();if(error||!data?.storage_path){msg(error?.message||'Stored file path not found.',true);return}const {data:link,error:linkError}=await db.storage.from('student-documents').createSignedUrl(data.storage_path,300);if(linkError){msg(linkError.message,true);return}window.open(link.signedUrl,'_blank','noopener')};
+function makeStudentDocumentPdf(profile,title,issuedAt,body){if(!window.jspdf?.jsPDF)throw new Error('PDF generator could not load. Check your internet connection and reload the admin portal.');const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const w=210;doc.setFillColor(9,31,58);doc.rect(0,0,w,30,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('STUDENTID',18,19);doc.setFontSize(9);doc.setFont('helvetica','normal');doc.text('OFFICIAL STUDENT DOCUMENT',w-18,19,{align:'right'});doc.setDrawColor(32,132,174);doc.setLineWidth(1);doc.roundedRect(12,38,w-24,244,3,3,'S');doc.setTextColor(16,38,66);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(title, w/2,59,{align:'center',maxWidth:165});doc.setDrawColor(26,150,177);doc.line(48,68,162,68);doc.setFont('helvetica','normal');doc.setFontSize(12);doc.setTextColor(42,58,78);const intro=body||`This is to certify that the following student information is recorded in the StudentID system as provided by the institution.`;const lines=doc.splitTextToSize(intro,150);doc.text(lines,w/2,88,{align:'center'});let y=88+lines.length*7+12;const rows=[['Student name',profile.full_name],['Register number',profile.student_id],['College / Institution',profile.college_name],['Course',profile.course],['Department',profile.department],['Year of study',profile.year_of_study],['Issue date',issuedAt]];rows.forEach(([label,value])=>{if(value===null||value===undefined||String(value).trim()==='')return;doc.setFont('helvetica','bold');doc.setTextColor(21,76,111);doc.text(label+':',34,y);doc.setFont('helvetica','normal');doc.setTextColor(35,48,64);doc.text(String(value),82,y,{maxWidth:92});y+=10});doc.setDrawColor(100,130,155);doc.line(125,245,178,245);doc.setFontSize(9);doc.text('Authorised signatory',151,251,{align:'center'});doc.setFontSize(8);doc.setTextColor(100,116,135);doc.text('Generated through StudentID · Verify the issuing institution before official use.',w/2,270,{align:'center',maxWidth:175});return doc.output('blob')}
+$('documentForm').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form),mode=f.get('delivery_mode'),studentId=String(f.get('student_id')||''),title=String(f.get('title')||'').trim(),issuedAt=String(f.get('issued_at')||'');if(!studentId||!title||!issuedAt){msg('Choose a student and enter the document title and issue date.',true);return}const submit=$('issueDocumentButton');if(submit.disabled)return;submit.disabled=true;submit.textContent='Preparing document…';let uploadedPath=null;try{let fileUrl='',storagePath=null,fileName='';if(mode==='external_url'){fileUrl=String(f.get('file_url')||'').trim();if(!/^https:\/\//i.test(fileUrl))throw new Error('Enter a valid HTTPS document URL.')}else{const student=(studentsCache||[]).find(x=>x.id===studentId);if(!student)throw new Error('Student profile could not be loaded. Refresh the student list and try again.');let blob;if(mode==='uploaded'){const file=f.get('document_file');if(!file||!file.size)throw new Error('Choose a PDF file to upload.');if(file.type!=='application/pdf'&&!file.name.toLowerCase().endsWith('.pdf'))throw new Error('Only PDF files are accepted.');if(file.size>10*1024*1024)throw new Error('PDF must be 10 MB or smaller.');blob=file;fileName=file.name}else if(mode==='generated'){blob=makeStudentDocumentPdf(student,title,issuedAt,String(f.get('document_body')||'').trim());fileName=title.replace(/[^a-z0-9_-]+/gi,'-')+'.pdf'}else throw new Error('Choose a document delivery option.');const safeName=(fileName||'document.pdf').replace(/[^a-z0-9._-]/g,'_');storagePath=`${studentId}/${crypto.randomUUID()}-${safeName}`;const {error:uploadError}=await db.storage.from('student-documents').upload(storagePath,blob,{contentType:'application/pdf',upsert:false});if(uploadError)throw uploadError;uploadedPath=storagePath;fileUrl=`storage://${storagePath}`}const {error:insertError}=await db.from('student_documents').insert({student_id:studentId,title,document_type:f.get('document_type'),file_url:fileUrl,issued_at:issuedAt,delivery_mode:mode,storage_path:storagePath,file_name:fileName||null});if(insertError)throw insertError;msg(mode==='external_url'?'External document link issued to student.':mode==='generated'?'PDF generated and issued to the student.':'PDF uploaded and issued to the student.');form.reset();$('documentIssueDate').value=new Date().toISOString().slice(0,10);syncDocumentMode();await loadCampusTools()}catch(err){if(uploadedPath)await db.storage.from('student-documents').remove([uploadedPath]);msg(err.message||'Could not issue the document.',true)}finally{submit.disabled=false;submit.textContent='Issue document to student'}};
+function humanizeChangeLabel(key){
+ const labels={full_name:'Full name',student_id:'Register number',email:'Email address',phone:'Contact number',college_name:'College name',department:'Department',course:'Course',year_of_study:'Year of study',date_of_birth:'Date of birth',gender:'Gender',blood_group:'Blood group',address:'Address',photo_url:'Profile photo',status:'Digital ID status',profile_completed:'Profile completion',profile_locked:'Profile lock'};
+ return labels[key]||String(key).replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+}
+function formatChangeValue(key,value){
+ if(value===null||value===undefined||value==='')return'<span class="change-empty">Not provided</span>';
+ if(key==='photo_url'){
+  const raw=String(value),isUrl=/^https?:\/\//i.test(raw);
+  const filename=raw.split('/').pop().split('?')[0].replace(/^[0-9a-f-]{20,}-/i,'');
+  return `<span class="change-photo-value">▧ ${isUrl?'Updated profile photo':'New profile photo submitted'}${filename?` <small>${esc(filename)}</small>`:''}</span>${isUrl?`<a class="change-photo-link" href="${esc(raw)}" target="_blank" rel="noopener">View photo ↗</a>`:''}`;
+ }
+ if(typeof value==='boolean')return value?'Yes':'No';
+ if(typeof value==='object')return `<span>${esc(JSON.stringify(value))}</span>`;
+ if(key==='date_of_birth'){
+  const d=new Date(String(value)+'T00:00:00');
+  if(!Number.isNaN(d.getTime()))return esc(d.toLocaleDateString(undefined,{day:'2-digit',month:'long',year:'numeric'}));
+ }
+ if(key==='gender')return esc(String(value).replace(/^./,c=>c.toUpperCase()));
+ return esc(String(value));
+}
+function renderRequestedChanges(changes){
+ if(!changes||typeof changes!=='object'||Array.isArray(changes)||!Object.keys(changes).length)return'<div class="change-empty-state">No field changes were included in this request.</div>';
+ return `<div class="request-changes"><div class="request-changes-heading"><span>REQUESTED CHANGES</span><small>${Object.keys(changes).length} field${Object.keys(changes).length===1?'':'s'}</small></div><div class="request-change-grid">${Object.entries(changes).map(([key,value])=>`<div class="request-change-item"><span class="request-change-label">${esc(humanizeChangeLabel(key))}</span><div class="request-change-value">${formatChangeValue(key,value)}</div></div>`).join('')}</div></div>`;
+}
+async function loadRequests(){const {data,error}=await db.from("update_requests").select("*,profiles(full_name,email,student_id,college_name)").order("created_at",{ascending:false});if(error){$("requestList").textContent=error.message;return}const all=data||[],pending=all.filter(r=>r.status==="pending");$("pendingCount").textContent=pending.length;$("navPendingRequests").textContent=pending.length;$("profileQueuePill").textContent=`${pending.length} pending`;$("requestList").innerHTML=all.length?all.map(r=>`<div class="request"><b>${esc(r.profiles?.full_name||r.profiles?.email||"Student")}</b> <span class="badge ${r.status==="pending"?"pending":r.status==="rejected"?"rejected":r.status==="approved"?"approved":""}">${esc(r.status)}</span><p class="small muted">${esc(r.profiles?.student_id||"")} · ${esc(r.profiles?.college_name||"College not provided")} · ${esc(r.reason||"No reason supplied")} · ${new Date(r.created_at).toLocaleString()}</p>${renderRequestedChanges(r.requested_changes)}${r.status==="pending"?`<div class="actions"><button class="btn good" onclick="reviewRequest('${r.id}',true)">Approve & apply</button><button class="btn danger" onclick="reviewRequest('${r.id}',false)">Reject</button></div>`:""}</div>`).join(""):'No update requests yet.'}
+window.reviewRequest=async(id,approve)=>{const note=prompt(approve?"Admin note (optional):":"Reason for rejection (optional):","");const {error}=await db.rpc("review_update_request",{p_request_id:id,p_approve:approve,p_admin_note:note||null});if(error){msg(error.message,true);return}msg(approve?"Request approved; profile changes applied.":"Request rejected.");const req=await db.from("update_requests").select("student_id,profiles(full_name,email,student_id)").eq("id",id).single();await notify("student_update_reviewed",{approved:approve,student_name:req.data?.profiles?.full_name,student_email:req.data?.profiles?.email,student_id:req.data?.profiles?.student_id,admin_note:note||""});await refreshAll()};
+function renderAdminDrawer(){const p=adminProfile||{};$("adminSettingsName").textContent=p.full_name||"Administrator";$("adminSettingsEmail").textContent=p.email||adminUser?.email||"—";$("adminSettingsAvatar").innerHTML=p.photo_url?`<img src="${publicPhoto(p.photo_url)}" alt="">`:"🛡️";$("adminPhoto").src=p.photo_url?publicPhoto(p.photo_url):"";$("adminPhoto").style.display=p.photo_url?"":"none";$("adminDetails").innerHTML=[["Name",p.full_name],["Email",p.email||adminUser.email],["Phone",p.phone]].map(([k,v])=>`<div class="field"><small>${k}</small><strong>${esc(v||"Not provided")}</strong></div>`).join("")}$("openAdminProfile").onclick=()=>{renderAdminDrawer();$("adminDrawer").classList.remove("hidden");$("adminDrawerScrim").classList.remove("hidden")};
+async function refreshAdminManagement(){
+ const notice=$("adminCountNotice"),list=$("adminList"),btn=$("grantAdminAccess");
+ if(notice)notice.textContent="Loading administrator count…";
+ if(list)list.textContent="Loading administrators…";
+ const {data,error}=await db.from("profiles").select("id,full_name,email").eq("role","admin").order("created_at",{ascending:true});
+ if(error){if(notice)notice.textContent="Could not load administrator list: "+error.message;if(list)list.textContent="Please report this settings issue to the website developer.";return}
+ const admins=data||[];if(notice)notice.textContent=`${admins.length} of 5 administrator profiles are currently in use.`;
+ if(list)list.innerHTML=admins.length?admins.map((a,i)=>`<div class="admin-management-list-item"><div class="admin-management-person"><b>${esc(a.full_name||"Administrator")}</b><small>${esc(a.email||"Email unavailable")}</small><span class="badge ${a.id===adminUser?.id?"success":"info"}">${a.id===adminUser?.id?"You":"Admin "+(i+1)}</span></div>${a.id===adminUser?.id?'<span class="admin-self-note">Your access · Protected</span>':`<button class="btn danger admin-revoke-btn" type="button" onclick="revokeAdminAccess('${a.id}')">Remove admin access</button>`}</div>`).join(""):'<div class="notice">No administrator profiles found.</div>';
+ if(btn){btn.disabled=admins.length>=5;btn.textContent=admins.length>=5?"Administrator limit reached":"Grant administrator access";}
+}
+window.revokeAdminAccess=async(userId)=>{
+ const confirmed=confirm('Remove administrator access from this account?\n\nTheir StudentID login account will NOT be deleted. Their role will be changed to student and their ID status set to inactive. You cannot remove your own account or the last administrator.');
+ if(!confirmed)return;
+ const buttons=[...document.querySelectorAll('.admin-revoke-btn')];buttons.forEach(b=>b.disabled=true);
+ try{
+  const {data,error}=await db.rpc('admin_revoke_admin_access',{p_user_id:userId});
+  if(error)throw error;
+  msg(`Administrator access removed from ${data?.email||'the selected account'}. (${data?.admin_count??'Updated'}/5 admins remain)`);
+  await refreshAdminManagement();await refreshAll();
+ }catch(err){msg(err.message||'Could not remove administrator access.',true);await refreshAdminManagement()}
+ finally{buttons.forEach(b=>b.disabled=false)}
+};
+$("openAdminManagement").onclick=async()=>{$("adminManagementModal").classList.remove("hidden");await refreshAdminManagement()};
+function closeAdminManagement(){$("adminManagementModal").classList.add("hidden")}
+$("closeAdminManagement").onclick=closeAdminManagement;
+$("adminManagementModal").addEventListener("click",e=>{if(e.target.id==="adminManagementModal")closeAdminManagement()});
+$("grantAdminAccess").onclick=async()=>{
+ const email=$("newAdminEmail").value.trim().toLowerCase(),btn=$("grantAdminAccess");
+ if(!email||!email.includes("@")){msg("Enter a valid email address.",true);return}
+ btn.disabled=true;btn.textContent="Checking and adding…";
+ try{const {data,error}=await db.rpc("admin_promote_user_by_email",{p_email:email});if(error)throw error;msg(`Administrator access granted to ${email}. (${data?.admin_count||"Updated"}/5)`);$("newAdminEmail").value="";await refreshAdminManagement();await refreshAll();}
+ catch(err){msg(err.message||"Could not add this administrator.",true)}
+ finally{btn.disabled=false; if($("adminManagementModal")&&!$("adminManagementModal").classList.contains("hidden"))await refreshAdminManagement();}
+};
+$("adminChip").onclick=()=>{$("adminDrawer").classList.remove("hidden");$("adminDrawerScrim").classList.remove("hidden")};function closeAdminDrawer(){$("adminDrawer").classList.add("hidden");$("adminDrawerScrim").classList.add("hidden")}$("closeAdminDrawer").onclick=closeAdminDrawer;$("adminDrawerScrim").onclick=closeAdminDrawer;$("editAdminProfile").onclick=async()=>{const name=prompt("Administrator display name",adminProfile?.full_name||"");if(name===null)return;const phone=prompt("Phone number",adminProfile?.phone||"");if(phone===null)return;const {error}=await db.from("profiles").update({full_name:name.trim(),phone:phone.trim()||null}).eq("id",adminUser.id);if(error){msg(error.message,true);return}const q=await db.from("profiles").select("*").eq("id",adminUser.id).single();adminProfile=q.data;$("adminChipName").textContent=adminProfile.full_name||adminUser.email;renderAdminDrawer();msg("Admin details updated.")};$("adminPhotoFile").onchange=async e=>{try{const path=await uploadPhoto(e.target.files[0],adminUser.id);const {error}=await db.from("profiles").update({photo_url:path}).eq("id",adminUser.id);if(error)throw error;adminProfile.photo_url=path;$("adminChipAvatar").innerHTML=`<img src="${publicPhoto(path)}" style="width:34px;height:34px;border-radius:50%;object-fit:cover">`;renderAdminDrawer()}catch(err){msg(err.message,true)}};$("deleteAdminPhoto").onclick=async()=>{const {error}=await db.from("profiles").update({photo_url:null}).eq("id",adminUser.id);if(error){msg(error.message,true);return}adminProfile.photo_url=null;$("adminChipAvatar").textContent="🛡️";renderAdminDrawer()};
+
+function csvSafeValue(value){
+ let v=value==null?'':String(value);
+ // Prevent spreadsheet formula execution while preserving ordinary values.
+ if(/^[\s]*[=+\-@]/.test(v))v="'"+v;
+ return '"'+v.replace(/"/g,'""')+'"';
+}
+function csvDownload(filename,rows){
+ const csv=rows.map(row=>row.map(csvSafeValue).join(',')).join('\r\n');
+ const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function showCsvExportPreview({filename,rows,description,fields}){
+ const old=document.getElementById('csvExportPreview');if(old)old.remove();
+ const modal=document.createElement('div');modal.id='csvExportPreview';modal.className='csv-export-backdrop';
+ const count=Math.max(0,rows.length-1);
+ modal.innerHTML=`<section class="csv-export-dialog" role="dialog" aria-modal="true" aria-labelledby="csvPreviewTitle">
+  <button class="csv-export-close" type="button" aria-label="Close">×</button>
+  <span class="section-kicker">EXPORT PREVIEW</span><h2 id="csvPreviewTitle">Review CSV export</h2>
+  <p class="muted">${esc(description)}</p>
+  <div class="csv-export-stats"><div><small>Records</small><strong>${count.toLocaleString()}</strong></div><div><small>Columns</small><strong>${(rows[0]||[]).length}</strong></div><div><small>Format</small><strong>CSV · UTF-8</strong></div></div>
+  <div class="csv-export-file"><small>FILE NAME</small><b>${esc(filename)}</b></div>
+  <div class="csv-export-fields"><b>Included details</b><div>${fields.map(f=>`<span>${esc(f)}</span>`).join('')}</div></div>
+  <p class="csv-export-note">The file contains ${count.toLocaleString()} data row${count===1?'':'s'} plus a header row. Student information is confidential; store and share this export securely.</p>
+  <div class="csv-export-actions"><button class="btn secondary csv-cancel" type="button">Go back</button><button class="btn csv-confirm" type="button">↓ Download CSV</button></div>
+ </section>`;
+ document.body.appendChild(modal);
+ const close=()=>modal.remove();
+ modal.querySelector('.csv-export-close').onclick=close;
+ modal.querySelector('.csv-cancel').onclick=close;
+ modal.addEventListener('click',e=>{if(e.target===modal)close()});
+ modal.querySelector('.csv-confirm').onclick=()=>{csvDownload(filename,rows);close();msg(`CSV exported successfully · ${count} records.`)};
+}
+function monthKey(d){const x=new Date(d);return Number.isNaN(x.getTime())?'':`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`}
+function niceMonth(k){if(!k)return'—';const [y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString(undefined,{month:'short'})}
+function collegeSummary(){
+ const map=new Map();
+ (studentsCache||[]).filter(s=>!s.invite_pending).forEach(s=>{const name=(s.college_name||'College not provided').trim();if(!map.has(name))map.set(name,{name,total:0,active:0,inactive:0,complete:0});const c=map.get(name);c.total++;if(s.status==='active')c.active++;else c.inactive++;if(s.profile_completed)c.complete++});
+ return [...map.values()].sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name));
+}
+async function loadAdminAnalytics(){
+ if(!db)return;
+ const profiles=(studentsCache||[]).filter(s=>!s.invite_pending);
+ const months=[];const now=new Date();for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`)}
+ const counts=Object.fromEntries(months.map(m=>[m,0]));profiles.forEach(s=>{const k=monthKey(s.created_at);if(k in counts)counts[k]++});
+ const max=Math.max(1,...Object.values(counts));
+ const chart=$('registrationChart');if(chart)chart.innerHTML=months.map(m=>`<div class="bar-month"><div class="bar-track"><div class="bar-fill" style="height:${Math.max(3,counts[m]/max*100)}%"></div></div><b>${counts[m]}</b><small>${niceMonth(m)}</small></div>`).join('');
+ const colleges=collegeSummary(),cc=$('collegeChart');
+ if(cc)cc.innerHTML=colleges.length?colleges.slice(0,6).map(c=>`<div><div class="college-bar-head"><span>${esc(c.name)}</span><b>${c.total}</b></div><div class="college-track"><span style="width:${Math.max(3,c.total/Math.max(1,profiles.length)*100)}%"></span></div></div>`).join(''):'<p class="muted small">No college details have been added yet.</p>';
+ const recent=$('recentRegistrations');if(recent)recent.innerHTML=profiles.slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,5).map(s=>`<div class="activity-item"><span class="activity-mark">♙</span><div><b>${esc(s.full_name||'Student')}</b><small>${esc(s.student_id||'No register number')} · ${esc(s.college_name||'College not provided')} · ${s.created_at?new Date(s.created_at).toLocaleDateString():'Date unavailable'}</small></div></div>`).join('')||'<p class="muted small">No student accounts yet.</p>';
+ const pending=$('pendingWorkList');if(pending){const tasks=[['Profile requests',Number($('pendingCount')?.textContent||0),'#requests','↻'],['ID status requests',Number($('activationCount')?.textContent||0),'#activationRequests','◉'],['Pending invitations',Number($('inviteCount')?.textContent||0),'#invitations','✉'],['Open support tickets',Number($('supportCount')?.textContent||0),'#supportManager','☏']];pending.innerHTML=tasks.map(t=>`<a class="activity-item" href="${t[2]}" style="text-decoration:none"><span class="activity-mark">${t[3]}</span><div style="flex:1"><b>${t[0]}</b><small>Open queue to review pending work</small></div><strong>${t[1]}</strong></a>`).join('')}
+ renderCollegeDirectory();
+ await loadActivityTimeline();
+}
+function renderCollegeDirectory(){
+ const target=$('collegeDirectory');if(!target)return;const q=($('collegeSearch')?.value||'').trim().toLowerCase();
+ const rows=collegeSummary().filter(c=>c.name.toLowerCase().includes(q));
+ target.innerHTML=rows.length?rows.map(c=>`<article class="college-entry"><h3>${esc(c.name)}</h3><p>StudentID organization directory</p><div class="college-stats"><span>Total students<b>${c.total}</b></span><span>Active IDs<b>${c.active}</b></span><span>Deactivated IDs<b>${c.inactive}</b></span></div></article>`).join(''):'<p class="muted small">No matching college records. Add college details when inviting or editing a student.</p>';
+}
+async function loadActivityTimeline(){
+ const target=$('activityTimeline');if(!target||!db)return;
+ const profiles=(studentsCache||[]).filter(s=>!s.invite_pending).map(s=>({kind:'Student registered',who:s.full_name||s.email||'Student',detail:`${s.student_id||'No register number'} · ${s.college_name||'College not provided'}`,date:s.created_at,icon:'♙'}));
+ let reqs=[];try{const r=await db.from('update_requests').select('id,status,reason,created_at,profiles(full_name,student_id)').order('created_at',{ascending:false}).limit(12);if(!r.error)reqs=(r.data||[]).map(x=>({kind:'Profile update request',who:x.profiles?.full_name||'Student',detail:`${x.profiles?.student_id||''} · ${x.status||'pending'} · ${x.reason||'No reason supplied'}`,date:x.created_at,icon:'↻'}))}catch(e){}
+ const items=[...profiles,...reqs].filter(x=>x.date).sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,20);
+ target.innerHTML=items.length?items.map(x=>`<div class="activity-item"><span class="activity-mark">${x.icon}</span><div><b>${esc(x.kind)} · ${esc(x.who)}</b><small>${esc(x.detail)} · ${new Date(x.date).toLocaleString()}</small></div></div>`).join(''):'<p class="muted small">No recent activity records found.</p>';
+}
+function exportStudentReport(){
+ const fields=['Profile ID','Register number','Full name','Email','Contact number','College name','Department','Course','Year of study','Date of birth','Gender','Blood group','Address','Profile completed','Profile locked','Account status','Registered at','Last updated'];
+ const rows=[fields];
+ (studentsCache||[]).filter(s=>!s.invite_pending).forEach(s=>rows.push([s.id,s.student_id,s.full_name,s.email,s.phone,s.college_name,s.department,s.course,s.year_of_study,s.date_of_birth,s.gender,s.blood_group,s.address,s.profile_completed?'Yes':'No',s.profile_locked?'Yes':'No',s.status,s.created_at,s.updated_at]));
+ showCsvExportPreview({filename:'studentid-student-register.csv',rows,description:'Complete registered-student directory with identity, college, contact, profile and account-status details.',fields});
+}
+function exportCollegeReport(){
+ const fields=['College name','Total registered students','Active digital IDs','Deactivated digital IDs','Completed profiles'];
+ const rows=[fields];collegeSummary().forEach(c=>rows.push([c.name,c.total,c.active,c.inactive,c.complete]));
+ showCsvExportPreview({filename:'studentid-college-summary.csv',rows,description:'StudentID totals grouped by college, including ID status and profile completion.',fields});
+}
+function exportInviteReport(){
+ const fields=['Invitation record ID','Student name','Official email','Register number','College name','Department','Course','Year of study','Phone','Created at','Claimed at','Invitation status'];
+ const rows=[fields];(studentsCache||[]).filter(s=>s.invite_pending).forEach(s=>rows.push([s.id,s.full_name,s.email,s.student_id,s.college_name,s.department,s.course,s.year_of_study,s.phone,s.created_at,s.claimed_at,'Pending']));
+ showCsvExportPreview({filename:'studentid-pending-invitations.csv',rows,description:'Invitations that have not yet been claimed, with the student and academic details entered by the administrator.',fields});
+}
+async function exportRequestReport(){
+ const fields=['Request ID','Student name','Register number','Request status','Reason','Submitted at','Reviewed at','Admin note','Requested changes'];
+ const {data,error}=await db.from('update_requests').select('*,profiles(full_name,student_id)').order('created_at',{ascending:false});
+ if(error){msg(error.message,true);return}
+ const rows=[fields];(data||[]).forEach(r=>rows.push([r.id,r.profiles?.full_name,r.profiles?.student_id,r.status,r.reason,r.created_at,r.reviewed_at,r.admin_note,JSON.stringify(r.requested_changes)]));
+ showCsvExportPreview({filename:'studentid-profile-requests.csv',rows,description:'Student-submitted profile correction requests, review decisions, administrator notes and requested field changes.',fields});
+}
+$('collegeSearch')?.addEventListener('input',renderCollegeDirectory);
+$('refreshColleges')?.addEventListener('click',async()=>{await refreshAll();msg('College directory refreshed.')});
+$('exportColleges')?.addEventListener('click',exportCollegeReport);
+$('reportStudents')?.addEventListener('click',exportStudentReport);
+$('reportInvites')?.addEventListener('click',exportInviteReport);
+$('reportRequests')?.addEventListener('click',exportRequestReport);
+$('reportColleges')?.addEventListener('click',exportCollegeReport);
+$('refreshActivity')?.addEventListener('click',loadActivityTimeline);
+
+const adminPageMeta={overview:["Admin dashboard","Your StudentID administration control center."],students:["Student records","Search, review and manage registered student identities."],colleges:["College directory","Review the colleges represented across StudentID records."],reports:["Reports & exports","Generate downloadable operational reports from current records."],activityLogs:["Activity timeline","Review recent account registrations and request activity."],invitations:["Student invitations","Create invitations and track student onboarding."],requests:["Profile requests","Review and decide on student profile corrections."],activationRequests:["ID activation requests","Review requests to reactivate or correct digital ID status."],announcements:["Announcements","Publish and manage campus communications."],attendanceManager:["Attendance","Record and review student attendance."],documentsManager:["Documents","Issue and manage certificates and student documents."],supportManager:["Support inbox","Respond to student questions and support tickets."],adminSettings:["Admin settings","Manage your administrator profile and portal configuration."]};
+function showAdminPage(id,updateHash=true){
+ if(!Object.prototype.hasOwnProperty.call(adminPageMeta,id))id="overview";
+ const pages=[...document.querySelectorAll("#app .admin-page")];
+ let found=false;
+ pages.forEach(el=>{
+   const active=el.id===id;
+   if(active)found=true;
+   el.classList.toggle("is-current",active);
+   if(active){
+     el.hidden=false;
+     el.removeAttribute("hidden");
+     el.classList.add("is-current");
+     el.style.setProperty("display","block","important");
+     el.style.setProperty("visibility","visible","important");
+     el.style.setProperty("opacity","1","important");
+     el.style.setProperty("height","auto","important");
+     el.style.setProperty("min-height","180px","important");
+     el.setAttribute("aria-hidden","false");
+   }else{
+     el.classList.remove("is-current");
+     el.hidden=true;
+     el.style.setProperty("display","none","important");
+     el.setAttribute("aria-hidden","true");
+   }
+ });
+ if(!found){
+   const fallback=document.querySelector("#app #overview");
+   if(fallback){
+     fallback.classList.add("is-current");
+     fallback.hidden=false;
+     fallback.removeAttribute("hidden");
+     fallback.style.setProperty("display","block","important");
+     fallback.style.setProperty("visibility","visible","important");
+     fallback.style.setProperty("opacity","1","important");
+     fallback.setAttribute("aria-hidden","false");
+     id="overview";
+   }
+ }
+ document.querySelectorAll(".nav a[href^='#']").forEach(a=>a.classList.toggle("active",a.getAttribute("href")==="#"+id));
+ const meta=adminPageMeta[id]||adminPageMeta.overview;
+ const heading=document.querySelector("#app .admin-heading");
+ const h=heading?.querySelector("h1"),p=heading?.querySelector("p"),eyebrow=heading?.querySelector(".admin-eyebrow");
+ if(eyebrow)eyebrow.hidden=id!=="overview";
+ const chip=document.getElementById("adminChip");
+ if(chip)chip.classList.toggle("hidden",id!=="overview");
+ if(h)h.textContent=meta[0];
+ if(p)p.textContent=meta[1];
+ let back=document.getElementById("adminDashboardBack");
+ if(id!=="overview"&&heading&&h){
+   if(!back){
+     back=document.createElement("button");
+     back.id="adminDashboardBack";back.type="button";
+     back.className="btn secondary admin-dashboard-back";
+     back.innerHTML="← <span>Dashboard</span>";
+     back.addEventListener("click",()=>showAdminPage("overview",true));
+     heading.insertBefore(back,h);
+   }
+   back.hidden=false;back.style.setProperty("display","inline-flex","important");
+ }else if(back){back.hidden=true;back.style.setProperty("display","none","important");}
+ if(updateHash&&location.hash!=="#"+id)history.pushState({adminPage:id},"",location.pathname+location.search+"#"+id);
+ window.scrollTo({top:0,behavior:"auto"});
+}
+document.addEventListener("click",e=>{
+ const a=e.target instanceof Element?e.target.closest('a[href^="#"]'):null;
+ if(!a)return;
+ const id=a.getAttribute("href").slice(1);
+ if(Object.prototype.hasOwnProperty.call(adminPageMeta,id)){e.preventDefault();showAdminPage(id,true);}
+});
+window.addEventListener("hashchange",()=>showAdminPage(location.hash.slice(1)||"overview",false));
+window.addEventListener("popstate",()=>showAdminPage(location.hash.slice(1)||"overview",false));
+function showAdminWelcome(){const old=$("adminWelcome");if(old)old.remove();const el=document.createElement("div");el.id="adminWelcome";el.className="admin-welcome";el.innerHTML=`<span class="welcome-avatar" aria-hidden="true">✓</span><div><b>Welcome, ${esc(adminProfile?.full_name||adminUser?.email||"Administrator")}!</b><small>Your StudentID administration workspace is ready.</small></div>`;document.body.appendChild(el);setTimeout(()=>el.remove(),3800)}
+async function performAdminLogout(){ $("logoutToast").classList.remove("hidden"); $("logout").disabled=true; const top=$("topSignout"); if(top)top.disabled=true; await new Promise(r=>setTimeout(r,1800)); await db.auth.signOut(); location.href="index.html"; } $("logout").onclick=performAdminLogout; $("topSignout").onclick=performAdminLogout; start();

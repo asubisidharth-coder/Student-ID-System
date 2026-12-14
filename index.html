@@ -1,244 +1,260 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StudentID | QR-Based Digital Student Identity Platform</title>
-  <link rel="icon" type="image/png" href="studentid-favicon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="brand.css" />
+<!-- Google Tag Manager -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KCM6VXK3"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<!-- End Google Tag Manager -->
 
-  <meta name="description" content="StudentID helps educational institutions manage QR-verified digital student IDs, identity verification, attendance, student records and campus services." />
-  <meta name="theme-color" content="#0b1020" />
-  <meta name="robots" content="index, follow" />
-  <meta name="googlebot" content="index, follow" />
-  <link rel="canonical" href="https://asubisidharth-coder.github.io/Student-ID-System/" />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="StudentID" />
-  <meta property="og:title" content="StudentID | QR-Based Digital Student Identity Platform" />
-  <meta property="og:description" content="StudentID helps educational institutions manage QR-verified digital student IDs, identity verification, attendance, student records and campus services." />
-  <meta property="og:url" content="https://asubisidharth-coder.github.io/Student-ID-System/" />
-  <meta property="og:image" content="https://asubisidharth-coder.github.io/Student-ID-System/studentid-logo-dark.webp" />
-  <meta property="og:image:alt" content="StudentID digital student identity platform logo" />
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="StudentID | QR-Based Digital Student Identity Platform" />
-  <meta name="twitter:description" content="StudentID helps educational institutions manage QR-verified digital student IDs, identity verification, attendance, student records and campus services." />
-  <meta name="twitter:image" content="https://asubisidharth-coder.github.io/Student-ID-System/studentid-logo-dark.webp" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#071226">
+  <meta name="description" content="StudentID — a secure digital campus identity platform for student records, QR verification and campus administration.">
+  <link rel="icon" type="image/png" href="studentid-favicon.png">
+  <title>StudentID | Digital Campus Identity</title>
+  <link rel="stylesheet" href="brand.css">
+  <style>
+    :root{--home-cyan:#50e4ff;--home-blue:#4387ff;--home-glass:rgba(13,31,57,.72)}
+    html{scroll-behavior:smooth}
+    body{overflow-x:hidden;isolation:isolate}
+    body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.2;background-image:linear-gradient(rgba(130,190,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(130,190,255,.055) 1px,transparent 1px);background-size:58px 58px;mask-image:linear-gradient(to bottom,#000,transparent 82%)}
+    .home-shell{width:min(1120px,calc(100% - 40px));margin:0 auto;padding:24px 0 22px;min-height:100svh;display:flex;flex-direction:column}
+    .home-nav{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:4px 0 24px}
+    .home-nav .brand img{width:min(245px,54vw);max-height:76px}
+    .nav-tag{display:inline-flex;align-items:center;gap:8px;color:#c9eaff;border:1px solid #7bdcff38;background:#ffffff08;padding:9px 14px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:1.1px}
+    .nav-dot{width:7px;height:7px;border-radius:50%;background:#49edb0;box-shadow:0 0 12px #49edb0;animation:statusPulse 2.2s ease-in-out infinite}
+    @keyframes statusPulse{50%{box-shadow:0 0 4px #49edb0,0 0 16px #49edb0;opacity:.72}}
+    .hero{position:relative;isolation:isolate;overflow:hidden;text-align:center;padding:clamp(48px,8vw,92px) 26px clamp(34px,5vw,56px);border:1px solid #82caff26;border-radius:32px;background:linear-gradient(145deg,rgba(17,43,77,.74),rgba(7,23,45,.54));box-shadow:0 28px 90px #0005,inset 0 1px #ffffff0c;backdrop-filter:blur(18px)}
+    .hero:before,.hero:after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(2px);pointer-events:none}
+    .hero:before{width:440px;height:440px;left:-230px;top:-300px;background:radial-gradient(circle,#168ee955,transparent 68%)}
+    .hero:after{width:500px;height:500px;right:-280px;bottom:-380px;background:radial-gradient(circle,#04cce944,transparent 68%)}
+    .hero-kicker{display:inline-flex;align-items:center;gap:9px;margin-bottom:22px;padding:8px 13px;border-radius:999px;border:1px solid #53dfff50;background:#12bddd12;color:#a8f0ff;font-size:10px;font-weight:900;letter-spacing:1.45px}
+    .hero-kicker span{width:6px;height:6px;border-radius:50%;background:var(--home-cyan);box-shadow:0 0 12px var(--home-cyan)}
+    .hero h1{max-width:850px;margin:0 auto;color:#f4f9ff;font-size:clamp(38px,6.2vw,68px);line-height:1.055;letter-spacing:-2.6px;font-weight:850}
+    .hero h1 span{background:linear-gradient(95deg,#a8f3ff 4%,#50d9ff 46%,#75aaff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .hero-copy{max-width:650px;margin:22px auto 0;color:#afc3dd;font-size:clamp(14px,1.6vw,16px);line-height:1.8}
+    .portal-grid{width:min(790px,100%);margin:36px auto 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;text-align:left}
+    .portal-card{position:relative;display:flex;flex-direction:column;min-height:220px;padding:23px;border:1px solid #8acfff36;border-radius:22px;overflow:hidden;text-decoration:none;color:#f4f9ff;background:linear-gradient(145deg,rgba(32,65,103,.72),rgba(12,30,55,.86));box-shadow:0 15px 45px #0003,inset 0 1px #ffffff0d;transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+    .portal-card:before{content:"";position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 15% 0%,#3ce1ff28,transparent 60%);transition:opacity .25s ease;pointer-events:none}
+    .portal-card:hover{transform:translateY(-5px);border-color:#52ddff9c;box-shadow:0 22px 55px #001b3d88,0 0 28px #13bfe51c}
+    .portal-card:hover:before{opacity:1}
+    .portal-card>*{position:relative}
+    .portal-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:19px}
+    .portal-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;font-size:24px;background:linear-gradient(145deg,#2a74b6,#0bbed0);box-shadow:0 8px 24px #03a6ce35}
+    .portal-arrow{width:34px;height:34px;display:grid;place-items:center;border:1px solid #a4d9ff32;border-radius:50%;color:#bdeeff;font-size:18px;transition:transform .2s ease,background .2s ease}
+    .portal-card:hover .portal-arrow{transform:translateX(3px);background:#ffffff12}
+    .portal-card h2{margin:0 0 8px;font-size:20px;letter-spacing:-.35px}
+    .portal-card p{margin:0;color:#b0c5de;font-size:13px;line-height:1.65;max-width:310px}
+    .portal-action{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:22px;color:#8deaff;font-size:12px;font-weight:850;letter-spacing:.2px}
+    .benefits{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:12px 25px;margin:30px auto 0;color:#a9bfd9;font-size:12px}
+    .benefit{display:inline-flex;align-items:center;gap:8px}
+    .benefit b{color:#6de5ff;font-size:14px}
+    .home-footer{margin-top:auto;padding:28px 0 4px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:#718ba9;font-size:11px}
+    .footer-brand{color:#b5cbe2;font-weight:800;letter-spacing:.7px}
+    .footer-note{display:flex;align-items:center;gap:7px}
+    .footer-note i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#46e6b0;box-shadow:0 0 10px #46e6b0}
+    @media(max-width:650px){.home-shell{width:calc(100% - 22px);padding-top:14px}.home-nav{padding-bottom:15px}.nav-tag{font-size:9px;padding:8px 10px;letter-spacing:.7px}.hero{padding:45px 15px 26px;border-radius:24px}.hero h1{letter-spacing:-1.5px}.hero-copy{margin-top:16px}.portal-grid{grid-template-columns:1fr;margin-top:26px;gap:12px}.portal-card{min-height:185px;padding:19px}.portal-top{margin-bottom:13px}.benefits{gap:11px 16px;margin-top:23px}.home-footer{flex-direction:column;text-align:center;padding-top:22px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+  </style>
+<style id="developer-contact-styles">
+.developer-contact{margin:24px auto 18px;padding:18px 20px;max-width:1100px;border:1px solid rgba(91,211,244,.28);border-radius:18px;background:linear-gradient(135deg,rgba(15,42,70,.96),rgba(9,25,48,.96));color:#eaf6ff;box-shadow:0 12px 34px rgba(0,0,0,.14)}
+.developer-contact.compact{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.developer-contact .dev-kicker{font-size:10px;letter-spacing:1.5px;font-weight:900;color:#7edff5;text-transform:uppercase}
+.developer-contact h3{margin:4px 0 3px;font-size:17px;color:#fff}.developer-contact p{margin:3px 0;color:#b9cce0;font-size:13px}
+.developer-contact .dev-details{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13px}.developer-contact a{color:#d9f5ff;text-decoration:none}.developer-contact a:hover{text-decoration:underline}
+.developer-contact .dev-actions{display:flex;gap:9px;flex-wrap:wrap}.developer-contact .dev-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border-radius:11px;text-decoration:none;font-weight:800;font-size:13px;color:#fff;background:#168b58}.developer-contact .dev-action.email{background:#2868c7}.developer-contact .dev-action.phone{background:#344861}
+.developer-contact.full{margin-top:20px}.developer-contact.full .dev-layout{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+@media(max-width:600px){.developer-contact{padding:15px}.developer-contact.compact{align-items:flex-start}.developer-contact .dev-actions{width:100%}.developer-contact .dev-action{flex:1}}
+</style>
+<style id="developer-contact-chip-styles">
+.developer-contact{display:flex!important;align-items:center!important;justify-content:flex-start!important;min-height:0!important;padding:8px 0!important;margin:12px 0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.dev-contact-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(94,210,239,.38);border-radius:999px;background:rgba(21,53,83,.92);color:#dff7ff;padding:9px 15px;font:700 12px/1.2 inherit;cursor:pointer;transition:.2s}
+.dev-contact-chip:hover,.dev-contact-chip:focus-visible{border-color:#54d5f2;background:rgba(26,75,108,.98);outline:2px solid rgba(84,213,242,.25);outline-offset:2px}
+.dev-contact-chip .dev-chip-dot{width:7px;height:7px;border-radius:50%;background:#4ed7b0;box-shadow:0 0 10px #4ed7b0}
+.dev-contact-modal{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(2,10,24,.72);backdrop-filter:blur(7px)}
+.dev-contact-modal.is-open{display:flex}
+.dev-contact-dialog{width:min(420px,100%);position:relative;padding:25px;border-radius:20px;border:1px solid rgba(94,210,239,.35);background:linear-gradient(145deg,#102b49,#07182d);color:#eff8ff;box-shadow:0 24px 80px rgba(0,0,0,.45)}
+.dev-contact-dialog h3{font-size:21px;margin:7px 0 4px;color:#fff}
+.dev-contact-dialog .dev-modal-kicker{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#73d9ef;font-weight:800}
+.dev-contact-dialog .dev-modal-sub{font-size:12px;color:#a9bfd5;margin:0 0 18px}
+.dev-contact-dialog .dev-modal-detail{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:8px 0;border:1px solid rgba(133,183,217,.16);border-radius:11px;background:rgba(4,19,37,.55);font-size:13px}
+.dev-contact-dialog a{color:#dff7ff;text-decoration:none;overflow-wrap:anywhere}
+.dev-contact-dialog .dev-modal-actions{display:flex;gap:10px;margin-top:17px;flex-wrap:wrap}
+.dev-contact-dialog .dev-modal-actions a{flex:1;text-align:center;padding:11px 13px;border-radius:10px;font-weight:800;font-size:12px;background:#128b5c;color:white}
+.dev-contact-dialog .dev-modal-actions a.email{background:#286bc7}
+.dev-contact-dialog .dev-modal-close{position:absolute;right:12px;top:12px;width:32px;height:32px;border:1px solid rgba(255,255,255,.15);border-radius:50%;background:rgba(255,255,255,.07);color:#fff;font-size:20px;cursor:pointer}
+body.dev-modal-lock{overflow:hidden}
+</style>
+
+
+<style id="developer-contact-layout-fix">
+body > footer.developer-contact.compact{
+  box-sizing:border-box!important;
+  width:calc(100% - 32px)!important;
+  max-width:920px!important;
+  margin:22px auto 20px!important;
+  padding:8px 0!important;
+  display:flex!important;
+  justify-content:center!important;
+  align-items:center!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+body > footer.developer-contact.compact .dev-contact-chip{
+  margin-inline:auto!important;
+}
+</style>
+
+
+<style id="refresh-completed-toast-styles">
+#studentid-refresh-toast{
+  position:fixed;top:22px;right:22px;z-index:1000000;
+  display:flex;align-items:center;gap:11px;
+  padding:13px 18px;border-radius:14px;
+  color:#eafff5;background:rgba(8,35,47,.97);
+  border:1px solid rgba(75,220,170,.55);
+  box-shadow:0 14px 42px rgba(0,0,0,.35);
+  font:700 14px/1.25 Arial,sans-serif;
+  opacity:0;transform:translateY(-12px) scale(.97);
+  transition:opacity .18s ease,transform .18s ease;
+  pointer-events:none;
+}
+#studentid-refresh-toast.is-visible{opacity:1;transform:translateY(0) scale(1)}
+#studentid-refresh-toast .refresh-check{
+  width:25px;height:25px;flex:0 0 25px;border-radius:50%;
+  display:grid;place-items:center;background:#19a875;color:white;
+  font-size:17px;font-weight:900;animation:studentid-refresh-pop .35s ease both;
+}
+@keyframes studentid-refresh-pop{
+  0%{transform:scale(.35) rotate(-35deg);opacity:0}
+  70%{transform:scale(1.18) rotate(8deg);opacity:1}
+  100%{transform:scale(1) rotate(0)}
+}
+@media(prefers-reduced-motion:reduce){
+ #studentid-refresh-toast,.refresh-check{animation:none!important;transition:none!important}
+}
+</style>
+
 </head>
 <body>
-  <header class="site-header">
-    <div class="container site-nav">
-      <a class="brand-link" href="index.html" aria-label="StudentID Home">
-        <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" class="brand-logo" />
-      </a>
-      <nav class="nav-links" id="publicNavLinks">
-        <a href="#features">Features</a>
-        <a href="#workflow">How It Works</a>
-        <a href="#verification">QR Verification</a>
-        <a href="verify.html">Verify ID</a>
-        <a href="credits.html">Credits</a>
-      </nav>
-      <div class="nav-actions">
-        <a href="student.html" class="btn btn-secondary btn-sm">Student Portal</a>
-        <a href="admin.html" class="btn btn-primary btn-sm">Admin Portal</a>
-        <button class="mobile-menu-btn" id="mobileNavBtn" aria-label="Toggle Menu">☰</button>
+  <main class="home-shell">
+    <header class="home-nav" aria-label="StudentID home">
+      <div class="brand"><img src="studentid-logo-dark.webp" class="brand-wordmark" alt="StudentID"></div>
+      <div class="nav-tag"><span class="nav-dot" aria-hidden="true"></span> DIGITAL CAMPUS PLATFORM</div>
+    </header>
+
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-kicker"><span aria-hidden="true"></span> SMART CAMPUS IDENTITY PLATFORM</div>
+      <h1 id="hero-title">One campus.<br><span>One digital identity.</span></h1>
+      <p class="hero-copy">A secure home for student identity, campus records and QR-based verification — bringing students and administrators together in one trusted platform.</p>
+
+      <div class="portal-grid" aria-label="Choose a portal">
+        <a class="portal-card" href="student.html">
+          <div class="portal-top"><div class="portal-icon" aria-hidden="true">🎓</div><span class="portal-arrow" aria-hidden="true">↗</span></div>
+          <h2>Student Portal</h2>
+          <p>Access your digital student ID, view campus information and submit profile or identity requests.</p>
+          <div class="portal-action">Continue as student <span aria-hidden="true">→</span></div>
+        </a>
+        <a class="portal-card" href="admin.html">
+          <div class="portal-top"><div class="portal-icon" aria-hidden="true">🛡️</div><span class="portal-arrow" aria-hidden="true">↗</span></div>
+          <h2>Admin Portal</h2>
+          <p>Manage student records, invitations, identity status, approvals and campus communications.</p>
+          <div class="portal-action">Continue as administrator <span aria-hidden="true">→</span></div>
+        </a>
       </div>
-    </div>
-  </header>
 
-  <main>
-    <!-- Hero -->
-    <section class="hero">
-      <div class="container hero-grid">
-        <div>
-          <span class="hero-pill">⚡ QR-Verified Digital Campus Identity • smartyugamacademy.com</span>
-          <h1>Smart <span class="gradient-text">Digital Student IDs</span> Built for Modern Campuses</h1>
-          <p class="hero-lead">
-            Replace fragile plastic ID cards with tamper-aware QR digital identities. Issue verified student credentials, track attendance, deliver private PDF certificates, publish targeted announcements, and verify any student card in seconds.
-          </p>
-          <div class="hero-cta">
-            <a href="student.html" class="btn btn-primary btn-lg">🎓 Student Portal</a>
-            <a href="verify.html" class="btn btn-secondary btn-lg">📷 Verify QR Code</a>
-            <a href="admin.html" class="btn btn-ghost btn-lg">🛡️ Admin Login</a>
-          </div>
-          <div class="hero-stats">
-            <div class="hero-stat">
-              <strong>Instant QR</strong>
-              <span>Live active/deactivated status check</span>
-            </div>
-            <div class="hero-stat">
-              <strong>RLS Secured</strong>
-              <span>PostgreSQL Row Level Security</span>
-            </div>
-            <div class="hero-stat">
-              <strong>PDF & Mobile</strong>
-              <span>Downloadable ID & private certificates</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Sample Interactive Preview Card -->
-        <div>
-          <div class="id-card-shell">
-            <div class="id-card-inner">
-              <div class="id-card-top">
-                <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" style="height:28px;" />
-                <span class="badge badge-success">Active ID</span>
-              </div>
-              <div class="id-card-body">
-                <img src="studentid-favicon.png" alt="Sample Student" class="id-photo" style="padding:12px;object-fit:contain;" />
-                <div>
-                  <div style="font-size:1.12rem;font-weight:800;">Aarav Karthikeyan</div>
-                  <div style="font-size:0.84rem;color:var(--cyan);font-family:'JetBrains Mono',monospace;margin-top:2px;">REG: 24CT0108</div>
-                  <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;">SmartYugam Academy Campus</div>
-                </div>
-              </div>
-              <div class="id-meta-grid">
-                <div class="id-field"><label>Course</label><span>Diploma Engineering</span></div>
-                <div class="id-field"><label>Department</label><span>Computer Technology</span></div>
-                <div class="id-field"><label>Academic Year</label><span>2026 – 2027 (3rd Year)</span></div>
-                <div class="id-field"><label>Token</label><span style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;">SID-A9F4C28E</span></div>
-              </div>
-              <div class="id-card-footer">
-                <div>
-                  <div style="font-size:0.74rem;color:var(--text-secondary);">SCAN TO VERIFY AUTHENTICITY</div>
-                  <div style="font-size:0.82rem;font-weight:600;color:#cbd5e1;margin-top:2px;">smartyugamacademy.com/verify.html</div>
-                </div>
-                <div class="id-qr-box" id="heroSampleQr" aria-label="Sample Verification QR"></div>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div class="benefits" aria-label="Platform capabilities">
+        <span class="benefit"><b>⌗</b> QR identity verification</span>
+        <span class="benefit"><b>◈</b> Managed student records</span>
+        <span class="benefit"><b>✓</b> Admin-reviewed requests</span>
       </div>
     </section>
 
-    <!-- Why Digital IDs -->
-    <section class="section" id="features">
-      <div class="container">
-        <div class="section-head">
-          <h2>Everything Your Campus Needs in <span class="gradient-text">One Unified Platform</span></h2>
-          <p>Purpose-built portals for students, college administrators, and public security verifiers backed by Supabase PostgreSQL, Auth, and Storage.</p>
-        </div>
-
-        <div class="grid-3">
-          <div class="card">
-            <div class="feature-icon">🪪</div>
-            <h3>Digital ID Cards & PDF Export</h3>
-            <p class="card-subtitle">Students access their live digital identity card with photo, register number, department, unique token, scannable QR code, and one-click PDF download.</p>
-          </div>
-          <div class="card">
-            <div class="feature-icon">📷</div>
-            <h3>Real-Time QR Verification</h3>
-            <p class="card-subtitle">Verify any student instantly via live camera scan, QR image upload, verification link, or manual token—revealing only approved public details and live status.</p>
-          </div>
-          <div class="card">
-            <div class="feature-icon">🔐</div>
-            <h3>Administrator Approval</h3>
-            <p class="card-subtitle">Prevent unauthorized signups with administrator-issued invitations and manual registration approval before student dashboards or IDs activate.</p>
-          </div>
-          <div class="card">
-            <div class="feature-icon">📊</div>
-            <h3>Attendance Management</h3>
-            <p class="card-subtitle">Admins mark individual or bulk attendance by college, course, department, year, and subject, while students track their own attendance percentage and history.</p>
-          </div>
-          <div class="card">
-            <div class="feature-icon">📄</div>
-            <h3>Private Certificates & Signed URLs</h3>
-            <p class="card-subtitle">Deliver external HTTPS links, auto-generated PDF certificates, or uploaded PDFs stored in a private Supabase bucket accessible only via short-lived signed URLs.</p>
-          </div>
-          <div class="card">
-            <div class="feature-icon">💬</div>
-            <h3>Announcements, Edits & Support</h3>
-            <p class="card-subtitle">Publish campus-wide or department-specific notices, approve profile correction requests with history, and resolve student support tickets in one place.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Invitation & Verification Workflow -->
-    <section class="section" id="workflow">
-      <div class="container">
-        <div class="section-head">
-          <h2>Controlled, Secure <span class="gradient-text">Onboarding Workflow</span></h2>
-          <p>Every identity starts with institutional authorization and remains under administrator control from day one.</p>
-        </div>
-        <div class="grid-4">
-          <div class="card">
-            <span class="badge badge-indigo">Step 1</span>
-            <h3 style="margin-top:12px;">Admin Invitation</h3>
-            <p class="card-subtitle">Student submits their email, register number, college, and password through the Student Portal.</p>
-          </div>
-          <div class="card">
-            <span class="badge badge-info">Step 2</span>
-            <h3 style="margin-top:12px;">Student Registration</h3>
-            <p class="card-subtitle">The system creates a pending registration request for the administrator to review.</p>
-          </div>
-          <div class="card">
-            <span class="badge badge-warning">Step 3</span>
-            <h3 style="margin-top:12px;">Manual Verification</h3>
-            <p class="card-subtitle">Administrator reviews the request and approves or rejects registration.</p>
-          </div>
-          <div class="card">
-            <span class="badge badge-success">Step 4</span>
-            <h3 style="margin-top:12px;">Live Digital ID</h3>
-            <p class="card-subtitle">After registration approval, the student submits their first profile and photograph for a second administrator approval.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Public Verification Highlight -->
-    <section class="section" id="verification">
-      <div class="container">
-        <div class="card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;border-color:var(--border-accent);">
-          <div style="max-width:660px;">
-            <span class="badge badge-success" style="margin-bottom:10px;">Public Verification Centre</span>
-            <h2>Verify Any Student ID Without Logging In</h2>
-            <p class="card-subtitle" style="font-size:0.96rem;margin-top:8px;">
-              Campus security, exam invigilators, and institutional partners can scan a student's QR code using a mobile or desktop camera, upload a QR screenshot, or enter a verification token directly. Private fields like date of birth, phone number, and documents are never exposed publicly.
-            </p>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:12px;">
-            <a href="verify.html" class="btn btn-primary btn-lg">Open Verification Centre →</a>
-            <a href="credits.html" class="btn btn-ghost btn-lg">Project Info & Credits</a>
-          </div>
-        </div>
-      </div>
-    </section>
+    <footer class="home-footer">
+      <span class="footer-brand">StudentID</span>
+      <span>Digital campus identity, made simple.</span>
+      <span class="footer-note"><i aria-hidden="true"></i> Secure portal access</span>
+    </footer>
+<footer class="developer-contact compact" aria-label="Developer contact"><div><span class="dev-kicker">Created &amp; Developed By</span><h3>A.SubiSidharth</h3><div class="dev-details"><span>☎ <a href="tel:+916383613006">+91 63836 13006</a></span><span>✉ <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=siddu06061%40gmail.com" target="_blank" rel="noopener noreferrer">siddu06061@gmail.com</a></span></div></div><div class="dev-actions"><a class="dev-action" href="https://wa.me/916383613006" target="_blank" rel="noopener noreferrer">◉ WhatsApp</a><a class="dev-action email" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=siddu06061%40gmail.com&amp;su=StudentID%20Portal%20Enquiry" target="_blank" rel="noopener noreferrer">✉ Email developer</a></div></footer>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-grid">
-      <div style="display:flex;align-items:center;gap:12px;">
-        <img src="studentid-favicon.png" alt="StudentID" style="width:28px;height:28px;border-radius:7px;" />
-        <span><strong>StudentID</strong> • QR-Based Digital Student Identity System • smartyugamacademy.com</span>
-      </div>
-      <div style="display:flex;gap:18px;flex-wrap:wrap;">
-        <a href="student.html">Student Portal</a>
-        <a href="admin.html">Admin Portal</a>
-        <a href="verify.html">Verify QR</a>
-        <a href="credits.html">Credits</a>
-      </div>
-    </div>
-  </footer>
+<script id="developer-contact-chip-script">
+(function(){
+  const email='siddu06061@gmail.com', phone='+91 63836 13006', phoneDigits='916383613006';
+  const gmail='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(email)+'&su='+encodeURIComponent('StudentID Developer Support');
+  const whatsapp='https://wa.me/'+phoneDigits;
+  document.querySelectorAll('.developer-contact').forEach((section,index)=>{
+    const chip=document.createElement('button');
+    chip.type='button'; chip.className='dev-contact-chip';
+    chip.setAttribute('aria-haspopup','dialog');
+    chip.setAttribute('aria-label','Show developer contact details');
+    chip.innerHTML='<span class="dev-chip-dot" aria-hidden="true"></span> Developer contact';
+    section.replaceChildren(chip);
+    const modal=document.createElement('div');
+    modal.className='dev-contact-modal';
+    modal.innerHTML='<section class="dev-contact-dialog" role="dialog" aria-modal="true" aria-labelledby="devContactTitle'+index+'">'+
+      '<button type="button" class="dev-modal-close" aria-label="Close">&times;</button>'+
+      '<span class="dev-modal-kicker">Created &amp; Developed By</span>'+
+      '<h3 id="devContactTitle'+index+'">A.SubiSidharth</h3>'+
+      '<p class="dev-modal-sub">StudentID · Digital Student Identity System</p>'+
+      '<div class="dev-modal-detail"><span aria-hidden="true">☎</span><a href="tel:'+phoneDigits+'">'+phone+'</a></div>'+
+      '<div class="dev-modal-detail"><span aria-hidden="true">✉</span><a href="'+gmail+'" target="_blank" rel="noopener noreferrer">'+email+'</a></div>'+
+      '<div class="dev-modal-actions"><a href="'+whatsapp+'" target="_blank" rel="noopener noreferrer">WhatsApp</a><a class="email" href="'+gmail+'" target="_blank" rel="noopener noreferrer">Email developer</a></div>'+
+      '</section>';
+    document.body.appendChild(modal);
+    const close=()=>{modal.classList.remove('is-open');document.body.classList.remove('dev-modal-lock');chip.focus()};
+    chip.addEventListener('click',()=>{modal.classList.add('is-open');document.body.classList.add('dev-modal-lock');modal.querySelector('.dev-modal-close').focus()});
+    modal.querySelector('.dev-modal-close').addEventListener('click',close);
+    modal.addEventListener('click',e=>{if(e.target===modal)close()});
+    modal.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  });
+})();
+</script>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script>
-    document.getElementById("mobileNavBtn").addEventListener("click", () => {
-      document.getElementById("publicNavLinks").classList.toggle("open");
-    });
-    if (window.QRCode) {
-      new QRCode(document.getElementById("heroSampleQr"), {
-        text: "https://smartyugamacademy.com/verify.html?token=SID-DEMO-PREVIEW",
-        width: 84,
-        height: 84,
-        colorDark: "#0b1124",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.M
-      });
+
+
+
+
+<script id="studentid-refresh-completed-script">
+(function(){
+  function showRefreshCompleted(){
+    let toast=document.getElementById('studentid-refresh-toast');
+    if(!toast){
+      toast=document.createElement('div');
+      toast.id='studentid-refresh-toast';
+      toast.setAttribute('role','status');
+      toast.setAttribute('aria-live','polite');
+      toast.innerHTML='<span class="refresh-check" aria-hidden="true">✓</span><span>Refresh Completed</span>';
+      document.body.appendChild(toast);
     }
-  </script>
+    toast.classList.remove('is-visible');
+    void toast.offsetWidth;
+    toast.classList.add('is-visible');
+    window.clearTimeout(toast._hideTimer);
+    window.clearTimeout(toast._removeTimer);
+    toast._hideTimer=window.setTimeout(()=>toast.classList.remove('is-visible'),1320);
+  }
+
+  document.addEventListener('click',function(event){
+    const button=event.target.closest('button, a, [role="button"]');
+    if(!button) return;
+    const id=(button.id||'').toLowerCase();
+    const label=(button.textContent||button.getAttribute('aria-label')||'').trim().toLowerCase();
+    const isRefresh =
+      /^(refresh|refreshdata|refreshannouncements|refreshcolleges|refreshactivity|swrefreshnews)$/.test(id) ||
+      /\brefresh\b/.test(label);
+    if(!isRefresh) return;
+
+    // Let the page's existing refresh handler run first, then show confirmation.
+    window.setTimeout(showRefreshCompleted,350);
+  },true);
+})();
+</script>
+
 </body>
 </html>

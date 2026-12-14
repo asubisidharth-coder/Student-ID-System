@@ -1,505 +1,252 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Verify Student ID | StudentID QR Verification Centre</title>
-  <link rel="icon" type="image/png" href="studentid-favicon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="brand.css" />
+<!DOCTYPE html><html lang="en"><head>
+<!-- Google Tag Manager -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KCM6VXK3"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<!-- End Google Tag Manager -->
+<link rel="icon" type="image/png" href="studentid-favicon.png"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101d3a"><title>Verify Student | StudentID</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://unpkg.com/html5-qrcode"></script>
+<link rel="stylesheet" href="brand.css"><style>
+:root{--qr-panel:rgba(16,39,68,.92);--qr-line:rgba(113,190,229,.22);--qr-muted:#a9bfd6;--qr-cyan:#39d7f4}
+*{box-sizing:border-box}
+body{min-height:100vh}
+.wrap{width:min(1040px,calc(100% - 32px));margin:26px auto 34px}
+.qr-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.admin-return{display:inline-flex;align-items:center;gap:9px;padding:11px 16px;border-radius:13px;text-decoration:none;font-weight:850;border:1px solid rgba(114,193,229,.35);background:rgba(255,255,255,.07);color:#eaf7ff;transition:.2s}
+.admin-return:hover{transform:translateX(-2px);border-color:var(--qr-cyan);background:rgba(35,191,222,.12)}
+.brand{display:flex;align-items:center}.brand img{width:190px;height:auto;max-height:60px;object-fit:contain;border-radius:14px}
+.qr-intro{margin:10px 0 22px}.qr-intro h1{margin:0 0 8px;font-size:clamp(27px,4vw,38px)}.qr-intro p{margin:0;color:var(--qr-muted);line-height:1.6}
+.qr-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.qr-stat{padding:15px 17px;border:1px solid var(--qr-line);border-radius:16px;background:linear-gradient(145deg,rgba(23,53,86,.92),rgba(13,32,57,.92));min-width:0}
+.qr-stat small{display:block;color:var(--qr-muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:800}
+.qr-stat strong{display:block;margin-top:6px;color:#f4fbff;font-size:21px}
+.qr-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);gap:16px;align-items:start}
+.qr-card{padding:22px;border:1px solid var(--qr-line);border-radius:20px;background:var(--qr-panel);box-shadow:0 18px 48px rgba(0,0,0,.15);min-width:0}
+.qr-card h2{font-size:20px;margin:0 0 16px}
+.method-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.method-tab{display:flex;justify-content:center;align-items:center;gap:7px;padding:11px 8px;border:1px solid rgba(132,185,220,.24);border-radius:12px;background:rgba(255,255,255,.055);color:#d8eaff;font:800 12px inherit;cursor:pointer}
+.method-tab.active{background:linear-gradient(120deg,#2868eb,#08b9d5);border-color:transparent;color:white;box-shadow:0 8px 22px rgba(10,160,220,.18)}
+.method-panel[hidden]{display:none!important}
+.scan-stage{position:relative;min-height:280px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(54,213,244,.32);border-radius:17px;background:radial-gradient(circle at 50% 40%,rgba(19,93,135,.24),transparent 58%),#07182d;padding:18px}
+.scan-stage:before{content:"";position:absolute;inset:24px;border:2px dashed rgba(69,218,245,.25);border-radius:16px;pointer-events:none}
+.scan-stage.is-scanning:after{content:"";position:absolute;z-index:3;left:12%;right:12%;top:18%;height:2px;background:linear-gradient(90deg,transparent,#3be5ff,transparent);box-shadow:0 0 15px #3be5ff;animation:qrScanLine 2s ease-in-out infinite;pointer-events:none}
+@keyframes qrScanLine{0%{top:18%;opacity:.3}50%{top:82%;opacity:1}100%{top:18%;opacity:.3}}
+.upload-zone.drag-over{border-color:#42d9f5;background:rgba(30,176,211,.16);box-shadow:0 0 0 3px rgba(66,217,245,.1)}
+.verify-stamp{margin-top:12px;color:#9fb9d2;font-size:12px}
+.scan-placeholder{position:relative;z-index:1;text-align:center;max-width:270px;color:#b8cce1}
+.scan-placeholder .scan-icon{font-size:46px;color:#42d9f5;display:block;margin-bottom:10px}
+.scan-placeholder b{display:block;color:#f3fbff;margin-bottom:6px}
+#reader{width:100%;max-width:470px;position:relative;z-index:2}
+#reader video{border-radius:12px;object-fit:cover}
+.scan-actions,.verify-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.scan-actions .btn,.verify-actions .btn{flex:1;min-width:125px}
+.qr-help{font-size:12px;color:var(--qr-muted);line-height:1.55;margin:12px 0 0}
+.qr-divider{border:0;border-top:1px solid var(--qr-line);margin:18px 0}
+.upload-zone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:19px;border:1px dashed rgba(90,202,235,.4);border-radius:14px;background:rgba(28,89,123,.12);text-align:center;cursor:pointer}
+.upload-zone input{max-width:100%;width:100%;color:#d9edff}
+.token-row{display:flex;gap:8px;align-items:stretch}
+.token-row input{flex:1;min-width:0;max-width:none}
+.token-row .btn{white-space:nowrap}
+#scanMsg{min-height:20px;margin-top:10px;color:#a9d9e8;font-size:13px;line-height:1.5}
+.result-empty{padding:20px;border:1px dashed rgba(132,185,220,.25);border-radius:15px;color:var(--qr-muted);text-align:center}
+.result-empty .empty-icon{display:block;font-size:32px;margin-bottom:8px;color:#64d8ed}
+.result{padding:15px;border-radius:14px;margin:0 0 14px;background:rgba(255,255,255,.045)}
+.result.ok{border:1px solid rgba(75,224,173,.45);color:#a9ffda}
+.result.bad{border:1px solid rgba(255,113,134,.45);color:#ffb4c3}
+.student-result-head{display:flex;align-items:center;gap:14px;margin:12px 0 16px}
+.photo{width:82px;height:82px;flex:0 0 82px;object-fit:cover;border-radius:17px;border:2px solid #37d7f5;background:#102c4c}
+.student-result-head h3{margin:0 0 5px;color:#f3f9ff;font-size:19px;overflow-wrap:anywhere}
+.student-result-head p{margin:0;color:var(--qr-muted);font-size:13px}
+.student-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.field{padding:12px;border:1px solid rgba(132,183,218,.14);border-radius:12px;background:rgba(255,255,255,.035);min-width:0}
+.field small{display:block;color:var(--qr-muted);font-size:11px}
+.field b{display:block;margin-top:5px;color:#eff8ff;overflow-wrap:anywhere}
+.result-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.result-actions button{flex:1;min-width:110px}
+.history-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.history-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border:1px solid rgba(132,183,218,.15);border-radius:12px;background:rgba(255,255,255,.035)}
+.history-item b{display:block;color:#edf7ff;font-size:13px}.history-item small{display:block;color:var(--qr-muted);margin-top:3px;font-size:11px}
+.history-status{font-size:10px;font-weight:900;padding:5px 8px;border-radius:999px;white-space:nowrap}
+.history-status.success{color:#9ff3d0;background:rgba(38,186,128,.13)}
+.history-status.failed{color:#ffb7c4;background:rgba(230,75,102,.13)}
+.history-empty{color:var(--qr-muted);font-size:13px;padding:12px 0}
+.qr-footer{margin-top:18px;text-align:center;color:#91a9c3;font-size:12px}
+@media(max-width:820px){.qr-layout{grid-template-columns:1fr}}
+@media(max-width:560px){.wrap{width:calc(100% - 22px);margin:14px auto 24px}.qr-card{padding:16px}.qr-stats{gap:8px}.qr-stat{padding:12px}.qr-stat strong{font-size:18px}.method-tabs{gap:5px}.method-tab{font-size:11px;padding:10px 4px}.scan-stage{min-height:235px;padding:12px}.student-fields{grid-template-columns:1fr}.student-result-head{align-items:flex-start}.photo{width:70px;height:70px;flex-basis:70px}.token-row{flex-direction:column}.token-row .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style><style id="developer-contact-styles">
+.developer-contact{margin:24px auto 18px;padding:18px 20px;max-width:1100px;border:1px solid rgba(91,211,244,.28);border-radius:18px;background:linear-gradient(135deg,rgba(15,42,70,.96),rgba(9,25,48,.96));color:#eaf6ff;box-shadow:0 12px 34px rgba(0,0,0,.14)}
+.developer-contact.compact{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.developer-contact .dev-kicker{font-size:10px;letter-spacing:1.5px;font-weight:900;color:#7edff5;text-transform:uppercase}
+.developer-contact h3{margin:4px 0 3px;font-size:17px;color:#fff}.developer-contact p{margin:3px 0;color:#b9cce0;font-size:13px}
+.developer-contact .dev-details{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13px}.developer-contact a{color:#d9f5ff;text-decoration:none}.developer-contact a:hover{text-decoration:underline}
+.developer-contact .dev-actions{display:flex;gap:9px;flex-wrap:wrap}.developer-contact .dev-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border-radius:11px;text-decoration:none;font-weight:800;font-size:13px;color:#fff;background:#168b58}.developer-contact .dev-action.email{background:#2868c7}.developer-contact .dev-action.phone{background:#344861}
+.developer-contact.full{margin-top:20px}.developer-contact.full .dev-layout{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+@media(max-width:600px){.developer-contact{padding:15px}.developer-contact.compact{align-items:flex-start}.developer-contact .dev-actions{width:100%}.developer-contact .dev-action{flex:1}}
+</style>
+<style id="developer-contact-chip-styles">
+.developer-contact{display:flex!important;align-items:center!important;justify-content:flex-start!important;min-height:0!important;padding:8px 0!important;margin:12px 0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.dev-contact-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(94,210,239,.38);border-radius:999px;background:rgba(21,53,83,.92);color:#dff7ff;padding:9px 15px;font:700 12px/1.2 inherit;cursor:pointer;transition:.2s}
+.dev-contact-chip:hover,.dev-contact-chip:focus-visible{border-color:#54d5f2;background:rgba(26,75,108,.98);outline:2px solid rgba(84,213,242,.25);outline-offset:2px}
+.dev-contact-chip .dev-chip-dot{width:7px;height:7px;border-radius:50%;background:#4ed7b0;box-shadow:0 0 10px #4ed7b0}
+.dev-contact-modal{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(2,10,24,.72);backdrop-filter:blur(7px)}
+.dev-contact-modal.is-open{display:flex}
+.dev-contact-dialog{width:min(420px,100%);position:relative;padding:25px;border-radius:20px;border:1px solid rgba(94,210,239,.35);background:linear-gradient(145deg,#102b49,#07182d);color:#eff8ff;box-shadow:0 24px 80px rgba(0,0,0,.45)}
+.dev-contact-dialog h3{font-size:21px;margin:7px 0 4px;color:#fff}
+.dev-contact-dialog .dev-modal-kicker{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#73d9ef;font-weight:800}
+.dev-contact-dialog .dev-modal-sub{font-size:12px;color:#a9bfd5;margin:0 0 18px}
+.dev-contact-dialog .dev-modal-detail{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:8px 0;border:1px solid rgba(133,183,217,.16);border-radius:11px;background:rgba(4,19,37,.55);font-size:13px}
+.dev-contact-dialog a{color:#dff7ff;text-decoration:none;overflow-wrap:anywhere}
+.dev-contact-dialog .dev-modal-actions{display:flex;gap:10px;margin-top:17px;flex-wrap:wrap}
+.dev-contact-dialog .dev-modal-actions a{flex:1;text-align:center;padding:11px 13px;border-radius:10px;font-weight:800;font-size:12px;background:#128b5c;color:white}
+.dev-contact-dialog .dev-modal-actions a.email{background:#286bc7}
+.dev-contact-dialog .dev-modal-close{position:absolute;right:12px;top:12px;width:32px;height:32px;border:1px solid rgba(255,255,255,.15);border-radius:50%;background:rgba(255,255,255,.07);color:#fff;font-size:20px;cursor:pointer}
+body.dev-modal-lock{overflow:hidden}
+</style>
 
-  <meta name="description" content="Verify a StudentID digital student identity using a QR code or verification token." />
-  <meta name="theme-color" content="#0b1020" />
-  <meta name="robots" content="index, follow" />
-  <meta name="googlebot" content="index, follow" />
-  <link rel="canonical" href="https://asubisidharth-coder.github.io/Student-ID-System/verify.html" />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="StudentID" />
-  <meta property="og:title" content="Verify Student ID | StudentID QR Verification Centre" />
-  <meta property="og:description" content="Verify a StudentID digital student identity using a QR code or verification token." />
-  <meta property="og:url" content="https://asubisidharth-coder.github.io/Student-ID-System/verify.html" />
-  <meta property="og:image" content="https://asubisidharth-coder.github.io/Student-ID-System/studentid-logo-dark.webp" />
-  <meta property="og:image:alt" content="StudentID digital student identity platform logo" />
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="Verify Student ID | StudentID QR Verification Centre" />
-  <meta name="twitter:description" content="Verify a StudentID digital student identity using a QR code or verification token." />
-  <meta name="twitter:image" content="https://asubisidharth-coder.github.io/Student-ID-System/studentid-logo-dark.webp" />
-</head>
-<body>
-  <header class="site-header">
-    <div class="container site-nav">
-      <a class="brand-link" href="index.html">
-        <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" class="brand-logo" />
-      </a>
-      <nav class="nav-links" id="verifyNavLinks">
-        <a href="index.html">Home</a>
-        <a href="verify.html" class="active">Verify ID</a>
-        <a href="student.html">Student Portal</a>
-        <a href="admin.html">Admin Portal</a>
-        <a href="credits.html">Credits</a>
-      </nav>
-      <div class="nav-actions">
-        <a href="student.html" class="btn btn-secondary btn-sm">Student Login</a>
-        <button class="mobile-menu-btn" id="mobileNavBtn" aria-label="Toggle Menu">☰</button>
-      </div>
-    </div>
+
+<style id="developer-contact-layout-fix">
+body > footer.developer-contact.compact{
+  box-sizing:border-box!important;
+  width:calc(100% - 32px)!important;
+  max-width:920px!important;
+  margin:22px auto 20px!important;
+  padding:8px 0!important;
+  display:flex!important;
+  justify-content:center!important;
+  align-items:center!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+body > footer.developer-contact.compact .dev-contact-chip{
+  margin-inline:auto!important;
+}
+</style>
+
+
+<style id="refresh-completed-toast-styles">
+#studentid-refresh-toast{
+  position:fixed;top:22px;right:22px;z-index:1000000;
+  display:flex;align-items:center;gap:11px;
+  padding:13px 18px;border-radius:14px;
+  color:#eafff5;background:rgba(8,35,47,.97);
+  border:1px solid rgba(75,220,170,.55);
+  box-shadow:0 14px 42px rgba(0,0,0,.35);
+  font:700 14px/1.25 Arial,sans-serif;
+  opacity:0;transform:translateY(-12px) scale(.97);
+  transition:opacity .18s ease,transform .18s ease;
+  pointer-events:none;
+}
+#studentid-refresh-toast.is-visible{opacity:1;transform:translateY(0) scale(1)}
+#studentid-refresh-toast .refresh-check{
+  width:25px;height:25px;flex:0 0 25px;border-radius:50%;
+  display:grid;place-items:center;background:#19a875;color:white;
+  font-size:17px;font-weight:900;animation:studentid-refresh-pop .35s ease both;
+}
+@keyframes studentid-refresh-pop{
+  0%{transform:scale(.35) rotate(-35deg);opacity:0}
+  70%{transform:scale(1.18) rotate(8deg);opacity:1}
+  100%{transform:scale(1) rotate(0)}
+}
+@media(prefers-reduced-motion:reduce){
+ #studentid-refresh-toast,.refresh-check{animation:none!important;transition:none!important}
+}
+</style>
+
+</head><body>
+<main class="wrap">
+  <header class="qr-header">
+    <a class="admin-return" id="adminReturn" href="admin.html#overview"><span aria-hidden="true">←</span> Back to Admin Dashboard</a>
+    <div class="brand"><img src="studentid-logo-dark.webp" alt="StudentID"></div>
   </header>
-
-  <main class="container" style="padding:36px 20px;">
-    <div style="margin-bottom:26px;">
-      <span class="badge badge-info" style="margin-bottom:8px;">Public QR Verification Centre</span>
-      <h1>Verify Digital Student Identity</h1>
-      <p class="card-subtitle" style="font-size:0.96rem;">Scan a student QR code with your camera, upload a QR image, or enter a verification token manually.</p>
-    </div>
-
-    <div class="grid-2" style="align-items:start;">
-      <!-- Left: Scanner & Input Controls -->
-      <div class="card" id="scannerCard">
-        <div class="pill-tabs" role="tablist">
-          <button class="pill-tab active" data-mode="camera" type="button">📷 Camera Scan</button>
-          <button class="pill-tab" data-mode="upload" type="button">🖼️ Upload QR Image</button>
-          <button class="pill-tab" data-mode="manual" type="button">⌨️ Manual Token</button>
-        </div>
-
-        <!-- Mode 1: Camera -->
-        <div id="mode-camera">
-          <div class="toolbar" style="margin-bottom:12px;">
-            <select id="cameraSelect" class="form-select" aria-label="Select Camera">
-              <option value="">Detecting cameras...</option>
-            </select>
-            <button type="button" class="btn btn-primary btn-sm" id="btnStartCamera">Start Scanner</button>
-            <button type="button" class="btn btn-danger btn-sm hidden" id="btnStopCamera">Stop</button>
-          </div>
-          <div id="qr-reader"></div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
-            <button type="button" class="btn btn-ghost btn-sm hidden" id="btnToggleTorch">🔦 Toggle Torch</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btnFullscreen">⛶ Fullscreen</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshCameras">↻ Refresh Cameras</button>
-          </div>
-          <div id="cameraErrorBox" class="alert alert-danger hidden" style="margin-top:12px;"></div>
-        </div>
-
-        <!-- Mode 2: Upload Image -->
-        <div id="mode-upload" class="hidden">
-          <div class="form-group">
-            <label class="form-label" for="qrFileInput">Upload QR Code Image (PNG, JPG, WebP)</label>
-            <input type="file" id="qrFileInput" accept="image/png,image/jpeg,image/webp" class="form-input" />
-            <span class="form-hint">Upload a screenshot or photo of a StudentID card QR code to verify immediately.</span>
-          </div>
-          <div id="qr-file-temp" class="hidden"></div>
-          <div id="uploadStatus" class="alert alert-info hidden"></div>
-        </div>
-
-        <!-- Mode 3: Manual Token -->
-        <div id="mode-manual" class="hidden">
-          <form id="manualVerifyForm">
-            <div class="form-group">
-              <label class="form-label" for="manualTokenInput">Verification Token or Full Verification URL</label>
-              <input type="text" id="manualTokenInput" class="form-input" placeholder="e.g. SID-A9F4C28E10B2 or https://.../verify.html?token=..." required />
-              <span class="form-hint">Paste the unique token printed on the digital student ID card.</span>
-            </div>
-            <button type="submit" class="btn btn-primary btn-block">Verify Student ID</button>
-          </form>
-        </div>
+  <section class="qr-intro"><h1>QR Verification Centre</h1><p>Verify StudentID cards securely using a live camera, QR image or manual token.</p></section>
+  <section class="qr-stats" aria-label="Verification overview">
+    <div class="qr-stat"><small>Verification methods</small><strong>03</strong></div>
+    <div class="qr-stat"><small>Session scans</small><strong id="scanCount">0</strong></div>
+    <div class="qr-stat"><small>Last verification</small><strong id="lastScan">—</strong></div>
+  </section>
+  <div class="qr-layout">
+    <section class="qr-card">
+      <h2>Choose verification method</h2>
+      <div class="method-tabs" role="tablist" aria-label="Verification methods">
+        <button class="method-tab active" id="cameraTab" type="button" role="tab" aria-selected="true">📷 Camera</button>
+        <button class="method-tab" id="uploadTab" type="button" role="tab" aria-selected="false">▧ Upload QR</button>
+        <button class="method-tab" id="tokenTab" type="button" role="tab" aria-selected="false">⌨ Token</button>
       </div>
-
-      <!-- Right: Verification Result -->
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">Verification Result</h2>
-            <div class="card-subtitle">Live lookup from <code>public_student_cards</code></div>
-          </div>
-          <span id="resultStateBadge" class="badge badge-neutral">Awaiting Scan</span>
+      <div class="method-panel" id="cameraPanel">
+        <div class="scan-stage"><div class="scan-placeholder" id="scanPlaceholder"><span class="scan-icon">▦</span><b>Ready to scan</b><span>Start the camera and position a StudentID QR code inside the frame.</span></div><div id="reader"></div></div>
+        <div class="scan-actions">
+          <button class="btn" id="startScan" type="button">Start camera</button><button class="btn secondary" id="stopScan" type="button">Stop scanner</button>
+          <button class="btn secondary" id="switchCamera" type="button">Switch camera</button><button class="btn secondary" id="torchBtn" type="button" disabled>Flashlight</button><button class="btn secondary" id="fullScreenBtn" type="button">Full screen</button>
         </div>
-
-        <div id="verifyResultContainer">
-          <div class="empty-state">
-            <div class="empty-state-icon">🛡️</div>
-            <p>Scan a StudentID QR code or enter a verification token to confirm identity and active status.</p>
-          </div>
-        </div>
+        <p class="qr-help">Camera access requires HTTPS (or localhost) and browser permission. Flashlight availability depends on the device and browser.</p>
       </div>
-    </div>
-
-    <!-- Current-Tab Scan History -->
-    <div class="card" style="margin-top:24px;">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title">Current-Tab Scan History</h2>
-          <div class="card-subtitle">Stored temporarily in this browser tab only (cleared when tab closes).</div>
-        </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="btnClearHistory">Clear History</button>
+      <div class="method-panel" id="uploadPanel" hidden>
+        <label class="upload-zone" id="uploadZone" for="qrImageInput"><span style="font-size:34px">▧</span><b>Choose or drop a QR image</b><span class="qr-help">PNG, JPG or WebP screenshots are supported. Camera permission is not needed.</span><input id="qrImageInput" type="file" accept="image/png,image/jpeg,image/webp"></label>
       </div>
-      <div id="historyContainer"></div>
-    </div>
-  </main>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <script src="supabase-config.js?v=40"></script>
-  <script>
-    (function () {
-      window.renderConfigWarningIfNeeded();
-
-      document.getElementById("mobileNavBtn").addEventListener("click", () => {
-        document.getElementById("verifyNavLinks").classList.toggle("open");
-      });
-
-      const HISTORY_KEY = "studentid_verify_tab_history";
-      let html5QrCode = null;
-      let isScanning = false;
-      let torchOn = false;
-      let lastScannedToken = "";
-      let lastScannedAt = 0;
-
-      // Mode Tabs
-      document.querySelectorAll(".pill-tab[data-mode]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const mode = btn.dataset.mode;
-          document.querySelectorAll(".pill-tab[data-mode]").forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          ["camera", "upload", "manual"].forEach(m => {
-            document.getElementById("mode-" + m).classList.toggle("hidden", m !== mode);
-          });
-          if (mode !== "camera" && isScanning) {
-            await stopCamera();
-          }
-        });
-      });
-
-      function extractToken(raw) {
-        if (!raw) return "";
-        const text = String(raw).trim();
-        try {
-          if (text.startsWith("http://") || text.startsWith("https://")) {
-            const u = new URL(text);
-            const t = u.searchParams.get("token") || u.searchParams.get("id");
-            if (t) return t.trim();
-          }
-        } catch (_) {}
-        const match = text.match(/token=([A-Za-z0-9_-]+)/i);
-        if (match) return match[1].trim();
-        return text;
-      }
-
-      function getHistory() {
-        try {
-          return JSON.parse(sessionStorage.getItem(HISTORY_KEY) || "[]");
-        } catch {
-          return [];
-        }
-      }
-
-      function saveHistoryItem(item) {
-        const list = getHistory().filter(x => x.token !== item.token);
-        list.unshift(item);
-        sessionStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 20)));
-        renderHistory();
-      }
-
-      function renderHistory() {
-        const list = getHistory();
-        const container = document.getElementById("historyContainer");
-        if (!list.length) {
-          container.innerHTML = `<div class="empty-state" style="padding:20px;"><p>No scans recorded in this tab yet.</p></div>`;
-          return;
-        }
-        container.innerHTML = `
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Time</th>
-                  <th>Token</th>
-                  <th>Student</th>
-                  <th>Outcome</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${list.map(h => `
-                  <tr>
-                    <td>${window.escapeHtml(window.formatDateTime(h.time))}</td>
-                    <td><code>${window.escapeHtml(h.token)}</code></td>
-                    <td>${window.escapeHtml(h.name || "—")}</td>
-                    <td><span class="badge ${h.outcome === "active" ? "badge-success" : h.outcome === "deactivated" ? "badge-warning" : "badge-danger"}">${window.escapeHtml(h.label)}</span></td>
-                    <td><button type="button" class="btn btn-ghost btn-sm" data-reverify="${window.escapeHtml(h.token)}">Inspect</button></td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-        `;
-        container.querySelectorAll("[data-reverify]").forEach(btn => {
-          btn.addEventListener("click", () => verifyToken(btn.dataset.reverify));
-        });
-      }
-
-      document.getElementById("btnClearHistory").addEventListener("click", () => {
-        sessionStorage.removeItem(HISTORY_KEY);
-        renderHistory();
-        window.showToast("Scan history cleared.", "info");
-      });
-
-      async function verifyToken(rawInput) {
-        const token = extractToken(rawInput);
-        const badge = document.getElementById("resultStateBadge");
-        const box = document.getElementById("verifyResultContainer");
-
-        if (!token || token.length < 4 || !/^[A-Za-z0-9_-]{4,80}$/.test(token)) {
-          badge.className = "badge badge-danger";
-          badge.textContent = "Invalid QR / Token";
-          box.innerHTML = `
-            <div class="alert alert-danger">
-              <strong>Invalid QR Code or Token Format.</strong><br/>
-              The scanned value does not contain a recognized StudentID verification token.
-            </div>
-          `;
-          saveHistoryItem({ time: new Date().toISOString(), token: rawInput ? String(rawInput).slice(0, 32) : "Invalid", name: "—", outcome: "invalid", label: "Invalid QR" });
-          return;
-        }
-
-        badge.className = "badge badge-info";
-        badge.textContent = "Verifying...";
-        box.innerHTML = `<div class="empty-state"><div class="spinner"></div><p style="margin-top:12px;">Checking StudentID registry...</p></div>`;
-
-        if (!window.isSupabaseConfigured()) {
-          badge.className = "badge badge-warning";
-          badge.textContent = "Not Configured";
-          box.innerHTML = `<div class="alert alert-warning">Supabase publishable/anon key is not configured yet in <code>supabase-config.js</code>.</div>`;
-          return;
-        }
-
-        try {
-          const sb = window.getSupabaseClient();
-          const { data, error } = await sb
-            .from("public_student_cards")
-            .select("verification_token, full_name, register_number, college_name, course, department, academic_year, id_status, photo_url, updated_at")
-            .eq("verification_token", token)
-            .maybeSingle();
-
-          if (error) throw error;
-
-          if (!data) {
-            badge.className = "badge badge-danger";
-            badge.textContent = "Unknown Token";
-            box.innerHTML = `
-              <div class="alert alert-danger">
-                <strong>No Matching Student ID Found</strong><br/>
-                Token <code>${window.escapeHtml(token)}</code> does not match any approved StudentID card. The card may be fake, revoked, or pending administrator approval.
-              </div>
-            `;
-            saveHistoryItem({ time: new Date().toISOString(), token, name: "Unknown", outcome: "unknown", label: "Unknown Token" });
-            return;
-          }
-
-          const isActive = data.id_status === "active";
-          badge.className = isActive ? "badge badge-success" : "badge badge-warning";
-          badge.textContent = isActive ? "Valid & Active ID" : "Deactivated ID";
-
-          const photoSrc = data.photo_url || window.avatarFallback(data.full_name);
-
-          box.innerHTML = `
-            <div class="alert ${isActive ? "alert-success" : "alert-warning"}">
-              ${isActive
-                ? "<strong>✓ Verified Active Digital Student ID</strong> — This identity card is authentic and currently active."
-                : "<strong>⚠ Deactivated Student ID</strong> — This record exists, but the student's digital ID is currently deactivated by the institution."
-              }
-            </div>
-            <div class="id-card-shell" style="max-width:100%;">
-              <div class="id-card-inner">
-                <div class="id-card-top">
-                  <img src="studentid-logo-dark.webp" onerror="this.src='studentid-logo.png'" alt="StudentID" style="height:26px;" />
-                  <span class="badge ${isActive ? "badge-success" : "badge-danger"}">${isActive ? "Active" : "Deactivated"}</span>
-                </div>
-                <div class="id-card-body">
-                  <img src="${window.escapeHtml(photoSrc)}" onerror="this.src=window.avatarFallback('${window.escapeHtml(data.full_name)}')" alt="Student Photo" class="id-photo" />
-                  <div>
-                    <div style="font-size:1.15rem;font-weight:800;">${window.escapeHtml(data.full_name || "Unnamed Student")}</div>
-                    <div style="font-family:'JetBrains Mono',monospace;font-size:0.86rem;color:var(--cyan);margin-top:3px;">REG: ${window.escapeHtml(data.register_number)}</div>
-                    <div style="font-size:0.85rem;color:var(--text-secondary);margin-top:4px;">${window.escapeHtml(data.college_name)}</div>
-                  </div>
-                </div>
-                <div class="id-meta-grid">
-                  <div class="id-field"><label>Course</label><span>${window.escapeHtml(data.course || "—")}</span></div>
-                  <div class="id-field"><label>Department</label><span>${window.escapeHtml(data.department || "—")}</span></div>
-                  <div class="id-field"><label>Academic Year</label><span>${window.escapeHtml(data.academic_year || "—")}</span></div>
-                  <div class="id-field"><label>Verification Token</label><span style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;">${window.escapeHtml(data.verification_token)}</span></div>
-                </div>
-              </div>
-            </div>
-            <p class="form-hint" style="margin-top:12px;">For student privacy, date of birth, phone number, email, attendance, and documents are hidden on public verification.</p>
-          `;
-
-          saveHistoryItem({
-            time: new Date().toISOString(),
-            token: data.verification_token,
-            name: data.full_name || data.register_number,
-            outcome: isActive ? "active" : "deactivated",
-            label: isActive ? "Valid Active" : "Deactivated"
-          });
-        } catch (err) {
-          badge.className = "badge badge-danger";
-          badge.textContent = "Verification Failed";
-          box.innerHTML = `
-            <div class="alert alert-danger">
-              <strong>Verification Failure</strong><br/>
-              ${window.escapeHtml(err.message || "Could not connect to verification service.")}
-            </div>
-          `;
-        }
-      }
-
-      // Camera Handling
-      async function loadCameras() {
-        const select = document.getElementById("cameraSelect");
-        const errBox = document.getElementById("cameraErrorBox");
-        errBox.classList.add("hidden");
-        try {
-          const devices = await Html5Qrcode.getCameras();
-          if (!devices || !devices.length) {
-            select.innerHTML = `<option value="">No camera detected</option>`;
-            return;
-          }
-          select.innerHTML = devices.map((d, idx) =>
-            `<option value="${window.escapeHtml(d.id)}">${window.escapeHtml(d.label || "Camera " + (idx + 1))}</option>`
-          ).join("");
-          // Prefer rear/back camera on mobile
-          const backCam = devices.find(d => /back|rear|environment/i.test(d.label || ""));
-          if (backCam) select.value = backCam.id;
-        } catch (err) {
-          select.innerHTML = `<option value="">Camera permission needed</option>`;
-          errBox.textContent = "Camera access was not granted or is unavailable on this browser. Allow camera permission or use Upload QR Image / Manual Token.";
-          errBox.classList.remove("hidden");
-        }
-      }
-
-      async function startCamera() {
-        const errBox = document.getElementById("cameraErrorBox");
-        errBox.classList.add("hidden");
-        if (!window.Html5Qrcode) {
-          errBox.textContent = "QR scanner library failed to load.";
-          errBox.classList.remove("hidden");
-          return;
-        }
-        try {
-          if (!html5QrCode) {
-            html5QrCode = new Html5Qrcode("qr-reader");
-          }
-          if (isScanning) await stopCamera();
-
-          const selectedId = document.getElementById("cameraSelect").value;
-          const cameraConfig = selectedId ? selectedId : { facingMode: "environment" };
-
-          await html5QrCode.start(
-            cameraConfig,
-            { fps: 10, qrbox: { width: 220, height: 220 }, aspectRatio: 1.0 },
-            (decodedText) => {
-              const now = Date.now();
-              if (decodedText === lastScannedToken && now - lastScannedAt < 3000) return;
-              lastScannedToken = decodedText;
-              lastScannedAt = now;
-              window.showToast("QR code detected!", "success");
-              verifyToken(decodedText);
-            },
-            () => {}
-          );
-          isScanning = true;
-          document.getElementById("btnStartCamera").classList.add("hidden");
-          document.getElementById("btnStopCamera").classList.remove("hidden");
-
-          // Detect torch capability safely
-          try {
-            const caps = html5QrCode.getRunningTrackCameraCapabilities();
-            if (caps && caps.torchFeature && caps.torchFeature().isSupported()) {
-              document.getElementById("btnToggleTorch").classList.remove("hidden");
-            }
-          } catch (_) {}
-        } catch (err) {
-          errBox.textContent = "Unable to start camera scanner: " + (err.message || err) + ". Ensure HTTPS and camera permissions are enabled.";
-          errBox.classList.remove("hidden");
-        }
-      }
-
-      async function stopCamera() {
-        if (html5QrCode && isScanning) {
-          try { await html5QrCode.stop(); } catch (_) {}
-        }
-        isScanning = false;
-        torchOn = false;
-        document.getElementById("btnStartCamera").classList.remove("hidden");
-        document.getElementById("btnStopCamera").classList.add("hidden");
-        document.getElementById("btnToggleTorch").classList.add("hidden");
-      }
-
-      document.getElementById("btnStartCamera").addEventListener("click", startCamera);
-      document.getElementById("btnStopCamera").addEventListener("click", stopCamera);
-      document.getElementById("btnRefreshCameras").addEventListener("click", loadCameras);
-      document.getElementById("cameraSelect").addEventListener("change", () => {
-        if (isScanning) startCamera();
-      });
-
-      document.getElementById("btnToggleTorch").addEventListener("click", async () => {
-        if (!html5QrCode || !isScanning) return;
-        try {
-          const caps = html5QrCode.getRunningTrackCameraCapabilities();
-          torchOn = !torchOn;
-          await caps.torchFeature().apply(torchOn);
-          window.showToast(torchOn ? "Torch turned ON" : "Torch turned OFF", "info");
-        } catch {
-          window.showToast("Torch control not supported on this device.", "warning");
-        }
-      });
-
-      document.getElementById("btnFullscreen").addEventListener("click", () => {
-        const el = document.getElementById("scannerCard");
-        if (!document.fullscreenElement) {
-          el.requestFullscreen?.().catch(() => window.showToast("Fullscreen not supported here.", "warning"));
-        } else {
-          document.exitFullscreen?.();
-        }
-      });
-
-      // QR Image Upload
-      document.getElementById("qrFileInput").addEventListener("change", async (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const status = document.getElementById("uploadStatus");
-        status.className = "alert alert-info";
-        status.textContent = "Decoding QR image...";
-        status.classList.remove("hidden");
-        try {
-          if (isScanning) await stopCamera();
-          const fileScanner = new Html5Qrcode("qr-file-temp");
-          const decoded = await fileScanner.scanFile(file, false);
-          status.className = "alert alert-success";
-          status.textContent = "QR decoded successfully!";
-          await verifyToken(decoded);
-        } catch {
-          status.className = "alert alert-danger";
-          status.textContent = "Could not detect a readable QR code in this image. Try a clearer, cropped screenshot.";
-        }
-      });
-
-      // Manual Token Form
-      document.getElementById("manualVerifyForm").addEventListener("submit", (e) => {
-        e.preventDefault();
-        verifyToken(document.getElementById("manualTokenInput").value);
-      });
-
-      // Init
-      renderHistory();
-      loadCameras();
-      const params = new URLSearchParams(window.location.search);
-      const urlToken = params.get("token") || params.get("id");
-      if (urlToken) {
-        document.getElementById("manualTokenInput").value = urlToken;
-        verifyToken(urlToken);
-      }
-    })();
-  </script>
-</body>
-</html>
+      <div class="method-panel" id="tokenPanel" hidden>
+        <label for="tokenInput">QR token or StudentID verification link</label><div class="token-row"><input id="tokenInput" autocomplete="off" placeholder="Paste QR token here"><button class="btn" id="verifyBtn" type="button">Verify identity</button></div>
+        <p class="qr-help">You can paste the complete StudentID QR link or just its token.</p>
+      </div>
+      <div id="scanMsg" role="status" aria-live="polite">System ready. Choose a verification method.</div>
+    </section>
+    <section class="qr-card" id="resultCard"><h2>Verification result</h2><div id="result" class="result-empty"><span class="empty-icon">🛡️</span><b>No verification yet</b><p>Scan a QR code or enter a token to view the student identity result.</p></div>
+      <div class="result-actions" id="resultActions" hidden><button class="btn" id="scanAgain" type="button">Scan again</button><button class="btn secondary" id="clearResult" type="button">Clear result</button></div>
+    </section>
+  </div>
+  <section class="qr-card" style="margin-top:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h2 style="margin:0 0 4px">Recent verification activity</h2><p class="qr-help" style="margin:0">This list is kept in this browser tab only and is cleared when the tab session ends.</p></div><button class="btn secondary" id="clearHistory" type="button">Clear history</button></div>
+    <input id="historySearch" type="search" placeholder="Search recent scans by student name or ID" style="max-width:100%;margin-top:12px"><div class="history-list" id="historyList"><div class="history-empty">No scans recorded in this session.</div></div>
+  </section>
+  <p class="qr-footer">StudentID · Secure Digital Identity Verification</p>
+</main>
+<footer class="developer-contact compact" aria-label="Developer contact"><div><span class="dev-kicker">Created &amp; Developed By</span><h3>A.SubiSidharth</h3><div class="dev-details"><span>☎ <a href="tel:+916383613006">+91 63836 13006</a></span><span>✉ <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=siddu06061%40gmail.com" target="_blank" rel="noopener noreferrer">siddu06061@gmail.com</a></span></div></div><div class="dev-actions"><a class="dev-action" href="https://wa.me/916383613006" target="_blank" rel="noopener noreferrer">◉ WhatsApp</a><a class="dev-action email" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=siddu06061%40gmail.com&amp;su=StudentID%20Portal%20Enquiry" target="_blank" rel="noopener noreferrer">✉ Email developer</a></div></footer>
+<script>
+const SUPABASE_URL="https://gpbueqbyqpubrcfuaaoi.supabase.co";
+const SUPABASE_KEY="sb_publishable_V3IYVO0Zk1QqufVS_QNKDw_y6eE13IN";
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let scanner=null, activeCamera="environment", scanHistory=[], lastToken="", torchOn=false, currentTrack=null, lastVerifiedAt=null;
+function setMessage(message,isError=false){$("scanMsg").textContent=message;$("scanMsg").style.color=isError?"#ff9eaf":"#a9d9e8"}
+function tokenFromValue(value){const raw=String(value||"").trim();try{const u=new URL(raw);return u.searchParams.get("token")||raw}catch{return raw}}
+function setMethod(name){["camera","upload","token"].forEach(k=>{const active=k===name;$(`${k}Panel`).hidden=!active;$(`${k}Tab`).classList.toggle("active",active);$(`${k}Tab`).setAttribute("aria-selected",String(active))})}
+["camera","upload","token"].forEach(k=>$(`${k}Tab`).addEventListener("click",()=>setMethod(k)));
+function emptyResult(){$("result").className="result-empty";$("result").innerHTML='<span class="empty-icon">🛡️</span><b>No verification yet</b><p>Scan a QR code or enter a token to view the student identity result.</p>';$("resultActions").hidden=true}
+function renderHistory(){const q=$("historySearch").value.trim().toLowerCase();const rows=scanHistory.filter(x=>(x.name+" "+x.id).toLowerCase().includes(q));$("historyList").innerHTML=rows.length?rows.map(x=>`<div class="history-item"><div><b>${esc(x.name)}</b><small>${esc(x.id)} · ${esc(x.time)}</small></div><span class="history-status ${x.ok?"success":"failed"}">${x.ok?"VERIFIED":"NOT VERIFIED"}</span></div>`).join(""):'<div class="history-empty">No matching scans in this session.</div>'}
+function updateHistory(token,record,ok){const now=new Date();scanHistory.unshift({name:record?.full_name||"Unverified QR",id:record?.student_id||"No matching student",ok,time:now.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"})});scanHistory=scanHistory.slice(0,8);$("scanCount").textContent=String(scanHistory.length);$("lastScan").textContent=now.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});renderHistory()}
+function playSuccessTone(){try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=new Ctx(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.setValueAtTime(880,ctx.currentTime);osc.frequency.setValueAtTime(1175,ctx.currentTime+.11);gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.12,ctx.currentTime+.02);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.28);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.3);osc.onended=()=>ctx.close()}catch{}} 
+async function verify(value){
+ const token=tokenFromValue(value);if(!token){setMessage("Enter a valid StudentID QR token or verification link.",true);return}
+ if(token===lastToken&&$("result").dataset.verified==="true"){setMessage("This QR was already verified. Use Scan again or Clear result before checking it again.");return}
+ $("result").className="result";$("result").innerHTML="<b>Verifying student identity…</b>";$("resultActions").hidden=true;setMessage("Checking the public student identity record…");
+ try{
+  const {data,error}=await db.from("public_student_cards").select("qr_token,student_id,full_name,college_name,department,course,year_of_study,photo_url").eq("qr_token",token).maybeSingle();if(error)throw error;
+  if(!data){$("result").dataset.verified="false";$("result").className="result bad";$("result").innerHTML="<b>✕ NOT VERIFIED</b><p>No active, completed student identity record was found for this QR token.</p><p style='font-size:12px'>Check that the QR code belongs to a valid StudentID card and try again.</p>";updateHistory(token,null,false);setMessage("No matching active StudentID record was found.",true);$("resultActions").hidden=false;lastToken=token;return}
+  const photo=data.photo_url?db.storage.from("student-photos").getPublicUrl(data.photo_url).data.publicUrl:"";lastVerifiedAt=new Date();$("result").dataset.verified="true";$("result").className="";
+  $("result").innerHTML=`<div class="result ok"><b>✓ IDENTITY VERIFIED</b><p>Matching active StudentID record found. Visually confirm that the person presenting the card matches the photograph and details.</p></div><div class="student-result-head">${photo?`<img class="photo" src="${esc(photo)}" alt="Student photo" onerror="this.style.display='none'">`:'<div class="photo" style="display:grid;place-items:center;color:#8fcde0;font-size:28px">👤</div>'}<div><h3>${esc(data.full_name)}</h3><p>Register number: ${esc(data.student_id)}</p><span class="history-status success">ACTIVE STUDENT RECORD</span></div></div><div class="verify-stamp">Verified at: ${esc(lastVerifiedAt.toLocaleString())}</div><div class="student-fields"><div class="field"><small>College</small><b>${esc(data.college_name||"—")}</b></div><div class="field"><small>Department</small><b>${esc(data.department||"—")}</b></div><div class="field"><small>Course</small><b>${esc(data.course||"—")}</b></div><div class="field"><small>Year of study</small><b>${esc(data.year_of_study||"—")}</b></div></div>`;
+  updateHistory(token,data,true);playSuccessTone();setMessage("Student identity successfully verified.");$("resultActions").hidden=false;lastToken=token;
+ }catch(err){$("result").className="result bad";$("result").innerHTML="<b>⚠ VERIFICATION UNAVAILABLE</b><p>We could not complete the verification request. Check your connection and try again.</p>";updateHistory(token,null,false);setMessage("Verification request failed. Please retry.",true);$("resultActions").hidden=false;console.error("StudentID verification error:",err)}
+}
+$("verifyBtn").addEventListener("click",()=>verify($("tokenInput").value));$("tokenInput").addEventListener("keydown",e=>{if(e.key==="Enter")verify($("tokenInput").value)});
+async function stopCamera(showMsg=true){try{if(scanner?.isScanning)await scanner.stop()}catch(e){console.warn(e)}currentTrack=null;torchOn=false;document.querySelector(".scan-stage").classList.remove("is-scanning");$("torchBtn").disabled=true;$("torchBtn").textContent="Flashlight";$("scanPlaceholder").hidden=false;if(showMsg)setMessage("Camera scanner stopped.")}
+async function refreshCameraCapabilities(){try{const video=$("reader").querySelector("video");currentTrack=video?.srcObject?.getVideoTracks?.()[0]||null;const caps=currentTrack?.getCapabilities?.()||{};$("torchBtn").disabled=!caps.torch;$("torchBtn").textContent=caps.torch?"Turn flashlight on":"Flashlight unavailable"}catch{$("torchBtn").disabled=true}}
+async function startCamera(){if(!window.Html5Qrcode){setMessage("QR scanner library did not load. Check your internet connection.",true);return}await stopCamera(false);try{if(!scanner)scanner=new Html5Qrcode("reader");$("scanPlaceholder").hidden=true;await scanner.start({facingMode:activeCamera},{fps:12,qrbox:(w,h)=>{const side=Math.floor(Math.min(w,h)*.72);return{width:side,height:side}},aspectRatio:1},async decoded=>{if(scanner?.isScanning)await stopCamera(false);const token=tokenFromValue(decoded);if(token){$("tokenInput").value=token;await verify(token)}else setMessage("This QR does not contain a StudentID verification token.",true)},()=>{});document.querySelector(".scan-stage").classList.add("is-scanning");setMessage("Camera active. Align the StudentID QR code inside the frame.");await refreshCameraCapabilities()}catch(e){$("scanPlaceholder").hidden=false;setMessage("Unable to start camera. Check HTTPS, camera permission and whether another app is using the camera.",true);console.error(e)}}
+$("startScan").addEventListener("click",startCamera);$("stopScan").addEventListener("click",()=>stopCamera());$("switchCamera").addEventListener("click",async()=>{activeCamera=activeCamera==="environment"?"user":"environment";await startCamera()});
+$("torchBtn").addEventListener("click",async()=>{try{if(!currentTrack)throw Error();torchOn=!torchOn;await currentTrack.applyConstraints({advanced:[{torch:torchOn}]});$("torchBtn").textContent=torchOn?"Turn flashlight off":"Turn flashlight on"}catch{$("scanMsg").textContent="Flashlight is not supported by this camera or browser.";$("torchBtn").disabled=true}});
+$("fullScreenBtn").addEventListener("click",async()=>{try{const stage=document.querySelector(".scan-stage");if(!document.fullscreenElement)await stage.requestFullscreen();else await document.exitFullscreen()}catch{setMessage("Full-screen mode is not available in this browser.",true)}});
+$("qrImageInput").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){setMessage("Choose a PNG, JPG or WebP image.",true);e.target.value="";return}if(!window.Html5Qrcode){setMessage("QR image decoder did not load. Check your internet connection.",true);return}try{await stopCamera(false);if(!scanner)scanner=new Html5Qrcode("reader");setMessage("Reading QR code from image…");const decoded=await scanner.scanFile(file,true);const token=tokenFromValue(decoded);$("tokenInput").value=token;setMessage("QR image read successfully. Verifying…");await verify(token)}catch{setMessage("Could not read a QR code. Try a clearer, uncropped image.",true)}finally{e.target.value=""}});
+$("scanAgain").addEventListener("click",()=>{lastToken="";emptyResult();setMethod("camera");startCamera()});$("clearResult").addEventListener("click",()=>{lastToken="";$("tokenInput").value="";emptyResult();setMessage("Verification result cleared.")});
+$("historySearch").addEventListener("input",renderHistory);
+const uploadZone=$("uploadZone");
+["dragenter","dragover"].forEach(evt=>uploadZone.addEventListener(evt,e=>{e.preventDefault();uploadZone.classList.add("drag-over")}));
+["dragleave","drop"].forEach(evt=>uploadZone.addEventListener(evt,e=>{e.preventDefault();uploadZone.classList.remove("drag-over")}));
+uploadZone.addEventListener("drop",e=>{const f=e.dataTransfer.files?.[0];if(!f)return;const dt=new DataTransfer();dt.items.add(f);$("qrImageInput").files=dt.files;$("qrImageInput").dispatchEvent(new Event("change",{bubbles:true}))});
+$("clearHistory").addEventListener("click",()=>{scanHistory=[];$("scanCount").textContent="0";$("lastScan").textContent="—";$("historySearch").value="";$("historyList").innerHTML='<div class="history-empty">No scans recorded in this session.</div>';setMessage("Session verification history cleared.")});
+const params=new URLSearchParams(location.search);$("adminReturn").hidden=params.get("from")!=="admin";const initial=params.get("token");if(initial){$("tokenInput").value=initial;setMethod("token");verify(initial)}
+window.addEventListener("pagehide",()=>{if(scanner?.isScanning)scanner.stop().catch(()=>{})});
+</script>
+</body></html>
